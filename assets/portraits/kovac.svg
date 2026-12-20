@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600" role="img" aria-labelledby="title desc">
+  <title id="title">科瓦奇，灰烬阵线现场指挥识别像</title>
+  <desc id="desc">死亡搁浅式线性人物肖像：披着旧式战术披风、戴呼吸面罩的男性剪影，暗红背景与橙色测绘标记。</desc>
+  <defs>
+    <linearGradient id="void" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#17100d"/>
+      <stop offset=".6" stop-color="#0d0908"/>
+      <stop offset="1" stop-color="#050303"/>
+    </linearGradient>
+    <linearGradient id="haze" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8a6b" stop-opacity=".14"/>
+      <stop offset=".55" stop-color="#ff8a6b" stop-opacity=".02"/>
+      <stop offset="1" stop-color="#ff8a6b" stop-opacity=".1"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0v40" fill="none" stroke="#ff8a6b" stroke-opacity=".09" stroke-width=".7"/>
+    </pattern>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 3.5h4" stroke="#ff8a6b" stroke-opacity=".05" stroke-width=".6"/>
+    </pattern>
+    <clipPath id="frame">
+      <path d="M28 28h424v544H28z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="480" height="600" fill="url(#void)"/>
+  <g clip-path="url(#frame)">
+    <rect width="480" height="600" fill="url(#grid)"/>
+    <path d="M28 28h424v544H28z" fill="url(#haze)"/>
+    <rect width="480" height="600" fill="url(#scan)"/>
+
+    <path d="M28 92h424M28 508h424M74 118v390M406 118v390" stroke="#ff8a6b" stroke-opacity=".18" stroke-width="1"/>
+    <path d="M28 118h24M428 118h24M28 486h24M428 486h24" stroke="#ff8a6b" stroke-opacity=".5" stroke-width="1"/>
+    <g fill="#ffb49e" fill-opacity=".55" font-family="'Share Tech Mono', Consolas, monospace" font-size="10" letter-spacing="2">
+      <text x="46" y="66">ASH FRONT // CELL LEADER</text>
+      <text x="46" y="84">KOVAC · A-00 · HOSTILE</text>
+      <text x="46" y="556">SUBJECT KOVAC</text>
+      <text x="338" y="556">FRAME A-00</text>
+    </g>
+
+    <!-- figure -->
+    <ellipse cx="244" cy="530" rx="132" ry="20" fill="#000" fill-opacity=".55"/>
+    <g fill="none" stroke="#e7c6b9" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+      <!-- cloak / shoulders -->
+      <path d="M128 500l18-92 34-58 58-26 62 12 48 54 28 110z" fill="#100b09"/>
+      <path d="M174 306l22-42 48-22 50 18 32 46-22 22-54 10-54-8z" fill="#120c0a"/>
+      <path d="M146 408l28 16 28-9 26 40-34 45-44-1-30-33z" fill="#0c0807"/>
+      <path d="M352 407l-30 17-30-10-22 40 32 44 50-4 26-32z" fill="#0c0807"/>
+      <!-- neck / respirator -->
+      <path d="M212 286l-4 34 18 22 36 2 20-20-2-34" fill="#17100d"/>
+      <path d="M222 318h52l12 26-16 30-40 1-18-29z" fill="#0a0706"/>
+      <path d="M232 331h36M230 341h40M236 351h28" stroke-opacity=".5" stroke-width="1.4"/>
+      <circle cx="248" cy="352" r="3" fill="#ff8a6b" stroke="none"/>
+      <!-- hood -->
+      <path d="M160 282l4-72 30-58 50-24 52 18 36 54 4 80-26 14-42-8-48 8-32-12z" fill="#100b09"/>
+      <path d="M184 268l16-68 38-34 44 8 36 34 18 66" stroke-opacity=".75"/>
+      <path d="M198 272l-4 34 22 24 34 1 26-22-2-37" fill="#0b0807"/>
+      <!-- face -->
+      <path d="M206 232l8-24 26-16 30 6 18 26-4 44-18 20-30-2-22-21z" fill="#17100d"/>
+      <path d="M218 228l14-12 24 2M264 216l14 18" stroke-opacity=".55"/>
+      <path d="M218 244l16-4M258 240l16 3" stroke-width="2.6"/>
+      <path d="M220 258l12 4M260 262l12-4" stroke-opacity=".8"/>
+      <path d="M236 248l-4 20 14 2" stroke-opacity=".45" stroke-width="1.4"/>
+      <path d="M218 288c14 7 32 8 46 1" stroke-opacity=".35" stroke-width="1.2"/>
+      <!-- battle scars -->
+      <path d="M272 206l-12 22M216 308l-24 44M320 326l18 48" stroke="#ff8a6b" stroke-opacity=".45" stroke-width="1.2"/>
+      <!-- collar / straps -->
+      <path d="M214 382l-18 22 14 30M286 382l18 22-14 30" stroke-opacity=".5"/>
+      <path d="M160 414l-12 74M336 414l12 74" stroke-opacity=".3"/>
+      <path d="M156 468h66M278 468h62" stroke="#ff8a6b" stroke-opacity=".32"/>
+      <path d="M176 490l20-18M326 490l-20-18" stroke-opacity=".5"/>
+      <!-- emblem -->
+      <path d="M240 440l16 10v20l-16 10-16-10v-20z" stroke="#ff8a6b" stroke-opacity=".6"/>
+      <path d="M240 448v24M230 454l20 12" stroke="#ff8a6b" stroke-opacity=".4"/>
+    </g>
+
+    <g stroke="#ff8a6b" stroke-opacity=".65" stroke-width="1.2">
+      <path d="M76 160h20M86 150v20M386 160h20M396 150v20M76 430h20M386 430h20"/>
+    </g>
+    <text x="76" y="138" fill="#ffb49e" fill-opacity=".6" font-family="'Share Tech Mono', Consolas, monospace" font-size="8" letter-spacing="2">ASH CELL // 03</text>
+    <text x="76" y="454" fill="#ffb49e" fill-opacity=".6" font-family="'Share Tech Mono', Consolas, monospace" font-size="8" letter-spacing="2">HOSTILE RECORD</text>
+  </g>
+  <path d="M28 28h424v544H28z" fill="none" stroke="#ff8a6b" stroke-opacity=".35"/>
+</svg>

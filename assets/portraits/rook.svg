@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720" role="img" aria-labelledby="title">
+  <title id="title">Rook, masked machine-gunner identification portrait</title>
+  <rect width="600" height="720" fill="#e2d9c4"/>
+  <g stroke="#7f8975" stroke-width="1" opacity=".18">
+    <path d="M0 90h600M0 180h600M0 270h600M0 360h600M0 450h600M0 540h600M0 630h600"/>
+    <path d="M90 0v720M180 0v720M270 0v720M360 0v720M450 0v720M540 0v720"/>
+  </g>
+  <g fill="#172019">
+    <path d="M38 720 58 560 145 486 205 452 395 452 455 486 542 560 562 720Z"/>
+    <path d="M177 475 197 386 403 386 423 475 388 546 212 546Z"/>
+    <path d="M175 257 187 171 235 106 300 82 365 106 413 171 425 257 407 359 373 409 227 409 193 359Z"/>
+    <path d="M166 187 210 122 300 94 390 122 434 187 410 207 380 166 300 144 220 166 190 207Z"/>
+    <path d="M197 238 403 238 391 351 300 387 209 351Z" fill="#b9b29b"/>
+    <path d="M209 270h182l-8 32H217Z" fill="#0b120d"/>
+    <path d="M229 280h54v8h-54zM317 280h54v8h-54z" fill="#a6cc8b"/>
+    <path d="M300 303v44" stroke="#333b30" stroke-width="4"/>
+    <path d="M231 303h43l-5 49h-33Z" fill="#8f8e7b" stroke="#333b30" stroke-width="3"/>
+    <path d="M369 303h-43l5 49h33Z" fill="#8f8e7b" stroke="#333b30" stroke-width="3"/>
+    <path d="M246 315 286 315 283 336 249 336Z" fill="#6e7468"/>
+    <path d="M314 315 354 315 351 336 317 336Z" fill="#6e7468"/>
+    <path d="M286 352h28v35h-28z" fill="#596459"/>
+    <path d="M208 468 392 468 370 492 230 492Z" opacity=".55"/>
+    <path d="M126 494 174 478 190 546 150 574Z" opacity=".8"/>
+    <path d="M474 494 426 478 410 546 450 574Z" opacity=".8"/>
+  </g>
+  <g fill="none" stroke="#8fae78" stroke-width="4" opacity=".85">
+    <path d="M206 310c-18 20-20 48-2 69"/>
+    <path d="M394 310c18 20 20 48 2 69"/>
+    <path d="M237 374c18 15 108 15 126 0"/>
+  </g>
+  <g fill="#172019">
+    <path d="M449 514 487 525 471 592 433 581Z"/>
+    <path d="M518 500 540 505 531 600 509 595Z"/>
+    <path d="M458 546h28v12h-28zM475 566h28v12h-28zM492 586h28v12h-28z" fill="#b7a16e"/>
+  </g>
+  <g>
+    <path d="M124 500 170 486 184 528 138 544Z" fill="#b9b29b"/>
+    <text x="139" y="527" font-family="'IBM Plex Mono',monospace" font-size="22" fill="#172019">02</text>
+  </g>
+  <g font-family="'IBM Plex Mono',monospace" fill="#172019">
+    <text x="42" y="58" font-size="18" letter-spacing="3">ODA-02 // AUTO RIFLE</text>
+    <text x="42" y="684" font-size="20" letter-spacing="5">ROOK</text>
+    <text x="42" y="706" font-size="12" letter-spacing="2" opacity=".65">M249 // 5.56 x 45</text>
+    <text x="470" y="684" font-size="12" letter-spacing="2" opacity=".65">02</text>
+  </g>
+  <g transform="rotate(-7 470 118)">
+    <rect x="392" y="90" width="160" height="42" fill="none" stroke="#8f3f34" stroke-width="3"/>
+    <text x="414" y="118" font-family="'IBM Plex Mono',monospace" font-size="17" letter-spacing="4" fill="#8f3f34">MASKED</text>
+  </g>
+</svg>

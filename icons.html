@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#050505" />
+    <title>BLACK RELAY // FIELD MARKS VOL.1</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050505'/%3E%3Cpath d='M16 3 22 9 16 15 10 9Z' fill='%23f0f0eb'/%3E%3Cpath d='M8 16 14 22 8 28 2 22Z' fill='%23f0f0eb'/%3E%3Cpath d='M24 16 30 22 24 28 18 22Z' fill='%23f0f0eb'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f0f0eb;
+        --paper: #050505;
+        --grey: #8b8b85;
+        --line: rgba(240, 240, 235, 0.28);
+        --line-soft: rgba(240, 240, 235, 0.12);
+        --mono: "Cascadia Mono", "Consolas", "Courier New", monospace;
+        --sans: "Arial Narrow", "Rajdhani", "Barlow Condensed", "Microsoft YaHei", sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { min-height: 100%; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(circle at 78% 8%, rgba(255, 255, 255, 0.055), transparent 28%),
+          repeating-linear-gradient(0deg, transparent 0 3px, rgba(255, 255, 255, 0.012) 3px 4px),
+          var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      body::after {
+        content: "";
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.22;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.18'/%3E%3C/svg%3E");
+        mix-blend-mode: screen;
+      }
+
+      .sheet {
+        width: min(1480px, calc(100vw - 64px));
+        margin: 0 auto;
+        padding: 46px 0 40px;
+      }
+
+      .micro {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.24em;
+        color: var(--grey);
+      }
+
+      .masthead {
+        border-top: 2px solid var(--ink);
+        padding-top: 14px;
+      }
+
+      .masthead-grid {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 24px;
+        align-items: end;
+        margin-top: 18px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(64px, 12vw, 174px);
+        line-height: 0.72;
+        font-weight: 900;
+        letter-spacing: -0.055em;
+        text-transform: uppercase;
+      }
+
+      h1 span {
+        display: block;
+        -webkit-text-stroke: 1px var(--ink);
+        color: transparent;
+      }
+
+      .edition {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 0 14px;
+        align-content: end;
+        padding-bottom: 4px;
+        font-family: var(--mono);
+        text-align: right;
+      }
+
+      .edition span {
+        color: var(--grey);
+        font-size: 10px;
+        letter-spacing: 0.2em;
+      }
+
+      .edition strong {
+        font-size: clamp(46px, 7vw, 92px);
+        line-height: 0.8;
+        font-weight: 400;
+      }
+
+      .edition em {
+        grid-column: 1 / -1;
+        margin-top: 10px;
+        font-style: normal;
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        color: var(--grey);
+      }
+
+      .masthead-rule {
+        display: flex;
+        justify-content: space-between;
+        gap: 30px;
+        margin-top: 24px;
+        padding: 9px 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        color: var(--grey);
+        text-transform: uppercase;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 1px;
+        margin-top: 22px;
+        background: var(--line);
+        border: 1px solid var(--line);
+      }
+
+      .mark {
+        position: relative;
+        min-height: 330px;
+        padding: 16px 16px 14px;
+        background: var(--paper);
+        cursor: pointer;
+        transition: background 140ms ease, color 140ms ease;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%);
+      }
+
+      .mark:hover,
+      .mark:focus-visible {
+        background: var(--ink);
+        color: var(--paper);
+        outline: none;
+      }
+
+      .mark:hover .mark-index,
+      .mark:hover .mark-code,
+      .mark:hover .mark-cn,
+      .mark:hover .mark-alias,
+      .mark:focus-visible .mark-index,
+      .mark:focus-visible .mark-code,
+      .mark:focus-visible .mark-cn,
+      .mark:focus-visible .mark-alias {
+        color: rgba(5, 5, 5, 0.62);
+      }
+
+      .mark:hover .mark-glyph,
+      .mark:focus-visible .mark-glyph {
+        transform: scale(1.045);
+      }
+
+      .mark-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.14em;
+      }
+
+      .mark-index {
+        font-size: 10px;
+        color: var(--grey);
+      }
+
+      .mark-code { color: var(--ink); }
+
+      .mark-glyph {
+        height: 178px;
+        margin: 16px 0 12px;
+        display: grid;
+        place-items: center;
+        transition: transform 160ms ease;
+      }
+
+      .mark-glyph .icon {
+        width: 120px;
+        height: 120px;
+      }
+
+      .mark-copy {
+        padding-top: 12px;
+        border-top: 1px solid var(--line);
+      }
+
+      .mark:hover .mark-copy,
+      .mark:focus-visible .mark-copy {
+        border-color: rgba(5, 5, 5, 0.22);
+      }
+
+      .mark-name {
+        display: block;
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: 0.035em;
+      }
+
+      .mark-cn {
+        display: block;
+        margin-top: 5px;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        color: var(--grey);
+      }
+
+      .mark-alias {
+        display: block;
+        margin-top: 12px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: var(--mono);
+        font-size: 8px;
+        letter-spacing: 0.08em;
+        color: var(--grey);
+      }
+
+      .foot {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 24px;
+        align-items: end;
+        margin-top: 20px;
+        padding-top: 14px;
+        border-top: 2px solid var(--ink);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .foot p { margin: 0; color: var(--grey); line-height: 1.8; }
+      .foot code { color: var(--ink); }
+
+      .barcode {
+        display: flex;
+        gap: 2px;
+        align-items: end;
+        height: 34px;
+      }
+
+      .barcode i {
+        display: block;
+        width: 3px;
+        background: var(--ink);
+      }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 26px;
+        z-index: 20;
+        transform: translate(-50%, 14px);
+        padding: 11px 16px;
+        border: 1px solid var(--ink);
+        background: var(--paper);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 140ms ease, transform 140ms ease;
+      }
+
+      .toast.visible {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      @media (max-width: 1180px) {
+        .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+
+      @media (max-width: 720px) {
+        .sheet { width: min(100% - 28px, 680px); padding-top: 22px; }
+        h1 { font-size: clamp(52px, 18vw, 100px); }
+        .masthead-grid { grid-template-columns: 1fr; }
+        .edition { text-align: left; justify-content: start; }
+        .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .mark { min-height: 260px; padding: 12px; }
+        .mark-glyph { height: 130px; margin: 10px 0; }
+        .mark-glyph .icon { width: 88px; height: 88px; }
+        .mark-name { font-size: 15px; }
+        .foot { grid-template-columns: 1fr; }
+        .barcode { display: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sheet">
+      <header class="masthead">
+        <div class="micro">BLACK RELAY // FORWARD VISUAL SYSTEM // INTERNAL USE</div>
+        <div class="masthead-grid">
+          <h1>FIELD<span>MARKS</span></h1>
+          <div class="edition" aria-label="Catalog edition">
+            <span>VOL.</span>
+            <strong>01</strong>
+            <em>BR-09 / STENCIL SET<br />22.12.20 / REV A</em>
+          </div>
+        </div>
+        <div class="masthead-rule">
+          <span>Ten marks / one language.</span>
+          <span>Solid geometry + negative space</span>
+          <span>Callable via icon()</span>
+        </div>
+      </header>
+
+      <section class="grid" id="library" aria-label="Field mark catalog"></section>
+
+      <footer class="foot">
+        <p>
+          <code>import { icon } from './src/content/icons.js'</code><br />
+          click a mark to copy its call signature.
+        </p>
+        <div class="barcode" aria-hidden="true">
+          <i style="height: 34px"></i><i style="height: 22px"></i><i style="height: 34px"></i>
+          <i style="height: 15px"></i><i style="height: 28px"></i><i style="height: 34px"></i>
+          <i style="height: 10px"></i><i style="height: 25px"></i><i style="height: 34px"></i>
+          <i style="height: 18px"></i><i style="height: 30px"></i><i style="height: 12px"></i>
+          <i style="height: 34px"></i><i style="height: 21px"></i><i style="height: 34px"></i>
+          <i style="height: 9px"></i><i style="height: 27px"></i><i style="height: 34px"></i>
+        </div>
+      </footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module">
+      import { ICON_LIBRARY, icon } from './src/content/icons.js';
+
+      const library = document.querySelector('#library');
+      const toast = document.querySelector('#toast');
+      let toastTimer = 0;
+
+      library.innerHTML = ICON_LIBRARY.map((mark) => `
+        <article class="mark" tabindex="0" role="button" data-copy="${mark.id}" aria-label="复制 ${mark.name} 调用代码">
+          <header class="mark-head">
+            <span class="mark-index">${mark.index}</span>
+            <span class="mark-code">${mark.code}</span>
+          </header>
+          <div class="mark-glyph">${icon(mark.id, 'catalog')}</div>
+          <div class="mark-copy">
+            <strong class="mark-name">${mark.name}</strong>
+            <span class="mark-cn">${mark.cn} / ${mark.aliases.filter((a) => a !== mark.id).join(' · ')}</span>
+            <span class="mark-alias">icon('${mark.id}')</span>
+          </div>
+        </article>
+      `).join('');
+
+      async function copyMark(article) {
+        const name = article.dataset.copy;
+        const signature = `icon('${name}')`;
+        try {
+          await navigator.clipboard.writeText(signature);
+          toast.textContent = `COPIED  ${signature}`;
+        } catch {
+          toast.textContent = `CALL SIGNATURE  ${signature}`;
+        }
+        toast.classList.add('visible');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove('visible'), 1600);
+      }
+
+      library.addEventListener('click', (event) => {
+        const article = event.target.closest('[data-copy]');
+        if (article) copyMark(article);
+      });
+
+      library.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const article = event.target.closest('[data-copy]');
+        if (!article) return;
+        event.preventDefault();
+        copyMark(article);
+      });
+    </script>
+  </body>
+</html>

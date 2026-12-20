@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#030806" />
+    <title>BLACK RELAY // 黑中继 — 战术指挥终端</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23030806'/%3E%3Cpath d='M16 3 22 9 16 15 10 9Z' fill='%239bffc9'/%3E%3Cpath d='M8 16 14 22 8 28 2 22Z' fill='%239bffc9'/%3E%3Cpath d='M24 16 30 22 24 28 18 22Z' fill='%239bffc9'/%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="BLACK RELAY 黑中继：冷战电子屏风格的未来战术战棋。指挥四支人类小队，管理武器、弹药与士气，在新港市北岸肃清灰烬阵线并夺取城市节点。"
+    />
+    <link rel="stylesheet" href="./src/styles/main.css" />
+  </head>
+  <body>
+    <div class="screen-fx" aria-hidden="true"></div>
+    <div class="app-shell" id="app">
+      <header class="topbar">
+        <div class="brand">
+          <div class="insignia" aria-hidden="true">
+            <span class="insignia-mark" data-icon="relay"></span>
+          </div>
+          <div class="brand-copy">
+            <div class="brand-kicker">TACTICAL COMMAND NETWORK // 战术指挥网</div>
+            <h1>
+              BLACK RELAY
+              <span class="brand-cn">黑中继</span>
+            </h1>
+          </div>
+        </div>
+
+        <div class="operation-meta" aria-label="行动信息">
+          <div class="meta-cell">
+            <span class="meta-label">OP</span>
+            <strong id="meta-op">OP-044</strong>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-label">SECTOR</span>
+            <strong id="meta-sector">KHEPRI-9</strong>
+          </div>
+          <div class="meta-cell">
+            <span class="meta-label">CLASS</span>
+            <strong class="amber" id="meta-class">TOP SECRET</strong>
+          </div>
+        </div>
+
+        <div class="top-status">
+          <div class="signal-line">
+            <span class="led led-green" aria-hidden="true"></span>
+            <span id="link-status">LINK STABLE</span>
+          </div>
+          <div class="top-actions">
+            <button class="tool-btn" id="btn-help" type="button" title="操作手册 [H]">
+              <span class="tool-icon" data-icon="help"></span><span class="tool-label">HELP</span>
+            </button>
+            <button class="tool-btn" id="btn-sound" type="button" title="声音开关">
+              <span class="tool-icon" data-icon="audio"></span><span class="tool-label">AUDIO</span>
+            </button>
+            <button class="tool-btn" id="btn-restart" type="button" title="重新部署">
+              <span class="tool-icon" data-icon="restart"></span><span class="tool-label">REDEPLOY</span>
+            </button>
+          </div>
+          <div class="clock-block">
+            <span class="clock" id="hud-clock">00:00:00</span>
+            <span class="clock-sub">LOCAL // UTC+8</span>
+          </div>
+        </div>
+      </header>
+
+      <section class="command-strip" aria-label="当前战况">
+        <div class="directive">
+          <span class="strip-kicker">CURRENT DIRECTIVE</span>
+          <strong id="strip-objective">摧毁裂隙信标</strong>
+          <span class="strip-sub" id="strip-objective-code">OBJECTIVE ALPHA</span>
+        </div>
+        <div class="strip-metrics">
+          <div class="strip-cell">
+            <span>ROUND</span>
+            <strong id="strip-round">-- / 10</strong>
+          </div>
+          <div class="strip-cell">
+            <span>HOSTILES</span>
+            <strong id="strip-hostiles">--</strong>
+          </div>
+          <div class="strip-cell">
+            <span>THREAT</span>
+            <strong class="amber" id="strip-threat">STANDBY</strong>
+          </div>
+          <div class="strip-cell">
+            <span>UPLINK</span>
+            <strong class="green" id="strip-uplink">SYNC</strong>
+          </div>
+        </div>
+        <div class="phase-block" id="phase-block">
+          <span class="led" id="phase-led" aria-hidden="true"></span>
+          <div>
+            <span class="strip-kicker">PHASE</span>
+            <strong id="strip-phase">链路待机</strong>
+          </div>
+        </div>
+      </section>
+
+      <main class="workspace">
+        <div class="panel left-stack">
+        <aside class="brief-panel" aria-label="任务简报">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">MISSION BRIEF</span>
+              <h2>任务简报</h2>
+            </div>
+            <span class="panel-corner">01</span>
+          </div>
+          <div class="panel-scroll">
+            <section class="brief-card">
+              <div class="brief-code" id="brief-code">OP-044 // COLD VEIL</div>
+              <h3 id="brief-title">黑中继</h3>
+              <p class="brief-en" id="brief-en">BLACK RELAY · KHEPRI-9</p>
+              <div class="brief-copy" id="brief-copy"></div>
+              <div class="brief-grid">
+                <div><span>WINDOW</span><strong id="brief-window">10 TURNS</strong></div>
+                <div><span>THREAT</span><strong class="amber" id="brief-threat">BROOD</strong></div>
+              </div>
+            </section>
+
+            <section class="panel-block">
+              <div class="block-head">
+                <span>OBJECTIVES</span><span class="block-cn">任务目标</span>
+              </div>
+              <ul class="objective-list" id="objectives-list"></ul>
+            </section>
+
+            <section class="panel-block">
+              <div class="block-head">
+                <span>HOSTILE INTEL</span><span class="block-cn">敌方情报</span>
+              </div>
+              <div class="threat-card" id="threat-card"></div>
+            </section>
+
+            <section class="panel-block">
+              <div class="block-head">
+              <span>COALITION</span><span class="block-cn">参战序列</span>
+              </div>
+              <div class="faction-strip" id="faction-strip"></div>
+            </section>
+          </div>
+
+        </aside>
+
+        <section class="roster-dock" aria-label="人类小队">
+          <div class="block-head">
+            <span>SQUADS</span><span class="block-cn">人类小队</span>
+            <div class="team-avatar-strip" id="team-avatar-strip" aria-label="人类小队头像快速选择"></div>
+          </div>
+          <div class="roster" id="roster" role="list"></div>
+        </section>
+        </div>
+
+        <section class="field" aria-label="战术地图">
+          <div class="field-bar">
+            <div class="field-title">
+              <span class="field-pulse" aria-hidden="true"></span>
+              <span class="field-name">TACTICAL MAP</span>
+              <span class="field-sub">战术投影 // 2.5D</span>
+            </div>
+            <div class="view-controls">
+              <button class="tool-btn compact" data-view="out" type="button" title="缩小">
+                <span class="view-glyph" data-icon="zoom_out"></span>
+              </button>
+              <button class="tool-btn compact" data-view="in" type="button" title="放大">
+                <span class="view-glyph" data-icon="zoom_in"></span>
+              </button>
+              <button class="tool-btn compact" data-view="fit" type="button" title="复位视图">
+                <span class="view-glyph" data-icon="fit"></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="map-shell" id="map-shell">
+            <canvas id="map-canvas" aria-label="凯夫里九号星区等距战术地图"></canvas>
+            <div class="map-corner top-left" aria-hidden="true"></div>
+            <div class="map-corner top-right" aria-hidden="true"></div>
+            <div class="map-corner bottom-left" aria-hidden="true"></div>
+            <div class="map-corner bottom-right" aria-hidden="true"></div>
+            <div class="map-stamp">CLASSIFIED // 绝密</div>
+            <div class="map-hint" id="map-hint">拖拽平移 · 滚轮缩放 · 点击单位下达指令</div>
+            <div class="turn-banner" id="turn-banner" aria-live="polite"></div>
+            <div class="map-shade" aria-hidden="true"></div>
+          </div>
+
+          <div class="orders-bar" aria-label="行动指令">
+            <div class="orders-selected" id="orders-selected">
+              <span class="orders-empty">未选择单位</span>
+            </div>
+            <div class="orders-modes" role="group" aria-label="行动模式">
+              <button class="mode-btn" data-mode="move" type="button">
+                <span class="mode-glyph" data-icon="move"></span>移动<span class="key">M</span>
+              </button>
+              <button class="mode-btn" data-mode="attack" type="button">
+                <span class="mode-glyph" data-icon="attack"></span>攻击<span class="key">F</span>
+              </button>
+              <button class="mode-btn" data-mode="ability" type="button">
+                <span class="mode-glyph" data-icon="ability"></span>技能<span class="key">E</span>
+              </button>
+            </div>
+            <button class="end-turn-btn" id="btn-end-turn" type="button">
+              <span class="end-turn-label">结束回合</span>
+              <span class="key">SPACE</span>
+            </button>
+          </div>
+          <div class="order-hint" id="order-hint">选择一支人类小队开始行动。</div>
+        </section>
+
+        <aside class="panel telemetry-panel" aria-label="战术遥测">
+          <div class="panel-head">
+            <div>
+              <span class="panel-kicker">TELEMETRY</span>
+              <h2>遥测与火控</h2>
+            </div>
+            <span class="panel-corner">02</span>
+          </div>
+          <div class="engagement-rail" id="engagement-rail" aria-label="快速交战指令"></div>
+          <section class="city-rail" aria-label="城市节点">
+            <div class="city-rail-head">
+              <span>CITY CONTROL <em>// 城市节点</em></span>
+              <b id="city-rail-count">—</b>
+            </div>
+            <div class="device-list" id="device-list"></div>
+          </section>
+          <div class="panel-scroll">
+            <section class="panel-block selection-block" id="selection-block">
+              <div class="block-head">
+                <span id="selection-kicker">SELECTED SQUAD</span><span class="block-cn" id="selection-cn">小队档案</span>
+              </div>
+              <div id="selection-detail">
+                <div class="empty-state">
+                  <span class="empty-glyph" data-icon="squad"></span>
+                  <p>点击地图上的小队，或使用左侧编队列表选取。</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel-block">
+              <div class="block-head">
+                <span>FIRE CONTROL</span><span class="block-cn">交火数据</span>
+              </div>
+              <div class="stat-grid" id="stat-grid"></div>
+            </section>
+
+            <section class="panel-block">
+              <div class="block-head">
+                <span>TARGET FEED</span><span class="block-cn">目标读数</span>
+              </div>
+              <div class="target-feed" id="target-feed">
+                <div class="empty-state small">
+                  <p>将指针移到单位上，读取命中率与威胁数据。</p>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel-block">
+              <div class="block-head">
+                <span>TERRAIN KEY</span><span class="block-cn">地形图例</span>
+              </div>
+              <div class="terrain-key">
+                <div class="terrain-row"><i class="terrain-swatch deck"></i><span>街道 STREET</span><b>标准地面</b></div>
+                <div class="terrain-row"><i class="terrain-swatch gantry"></i><span>高架 OVERPASS</span><b>+8 命中</b></div>
+                <div class="terrain-row"><i class="terrain-swatch building"></i><span>建筑 BUILDING</span><b>阻断视线</b></div>
+                <div class="terrain-row"><i class="terrain-swatch rubble"></i><span>废墟 RUBBLE</span><b>掩体 10</b></div>
+                <div class="terrain-row"><i class="terrain-swatch vent"></i><span>排风井 VENT</span><b>阻断视线</b></div>
+                <div class="terrain-row"><i class="terrain-swatch device"></i><span>节点 NODE</span><b>可占领</b></div>
+              </div>
+            </section>
+          </div>
+        </aside>
+      </main>
+
+      <section class="log-panel" aria-label="战斗记录">
+        <div class="log-head">
+          <span><i class="led led-green" aria-hidden="true"></i> COMBAT LOG // 战斗记录</span>
+          <span id="log-round">R00</span>
+        </div>
+        <div class="log-lines" id="log-lines" role="log" aria-live="polite"></div>
+      </section>
+
+      <footer class="status-bar">
+        <span>BLACK RELAY TACTICAL OS // 冷战电子屏战斗终端</span>
+        <span>CLICK TO COMMAND · 拖拽平移 · 滚轮缩放</span>
+        <span id="status-seed">SEED ----</span>
+      </footer>
+    </div>
+
+    <div class="overlay intro-overlay" id="intro-overlay">
+      <div class="intro-panel">
+        <div class="intro-topline">
+          <span class="classification">CLASSIFIED // 绝密</span>
+          <span class="classification dim">TACTICAL COMMAND NETWORK</span>
+        </div>
+        <div class="intro-grid">
+          <div class="intro-main">
+            <span class="intro-op" id="intro-op">OP-051 // GREY DAWN</span>
+            <h2 class="intro-title">
+              BLACK RELAY
+              <span>黑中继</span>
+            </h2>
+            <p class="intro-sector">
+              NORTHBANK <i></i> 新港市北岸中枢 <i></i> 19:42:07
+            </p>
+            <div class="intro-copy" id="intro-copy"></div>
+            <div class="intro-objective">
+              <span class="intro-objective-label">PRIMARY DIRECTIVE</span>
+              <strong id="intro-objective">消灭全部敌方单位</strong>
+              <span id="intro-objective-sub">十二回合行动窗口 · 城市封锁倒计时</span>
+            </div>
+            <div class="intro-actions">
+              <button class="primary-btn" id="btn-start" type="button">
+                <span class="primary-btn-label">进入战前简报</span>
+                <span class="primary-btn-sub">BEGIN MISSION BRIEFING</span>
+              </button>
+              <button class="ghost-btn" id="btn-intro-help" type="button">
+                操作手册
+              </button>
+            </div>
+            <div class="boot-line" id="boot-line">
+              <span>LINK</span><i></i><span>COMMAND</span><i></i><span>TACTICAL FEED</span><i></i><span>READY</span>
+            </div>
+          </div>
+          <div class="intro-side">
+            <div class="intro-side-label">TASK FORCE // 特遣序列</div>
+            <div class="intro-factions" id="intro-factions"></div>
+            <div class="intro-warning">
+              <span class="warning-mark">!</span>
+              <p>
+                本次行动的全部指令不可撤销。灰烬阵线已控制三处城市节点；占领节点可获得战术优势。四支小队全部损失或回合耗尽即任务失败。
+              </p>
+            </div>
+            <div class="intro-stats">
+              <div><span>MISSION</span><strong>01</strong></div>
+              <div><span>WINDOW</span><strong>12 T</strong></div>
+              <div><span>THREAT</span><strong class="amber">ASH FRONT</strong></div>
+            </div>
+          </div>
+        </div>
+        <div class="intro-footer">
+          <span>NORTHBANK / GREY DAWN</span>
+          <span>LINK ESTABLISHED 19:42:07</span>
+          <span>CLASS // URBAN OPS</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay story-overlay" id="story-overlay" hidden>
+      <div class="story-frame">
+        <div class="story-topline">
+          <span class="classification">PRE-MISSION BRIEFING // 战前简报</span>
+          <span class="classification dim" id="story-op">OP-051 // GREY DAWN</span>
+        </div>
+        <div class="story-body">
+          <div class="story-portrait" id="story-portrait"></div>
+          <div class="story-copy">
+            <div class="story-speaker-row">
+              <span class="story-side" id="story-side">LINK</span>
+              <strong id="story-speaker">OVERWATCH</strong>
+              <em id="story-role">战术指挥链路</em>
+            </div>
+            <p class="story-text" id="story-text"></p>
+            <div class="story-meta">
+              <span id="story-code">19:42:07</span>
+              <span>SECURE CHANNEL // NORTHBANK</span>
+            </div>
+            <div class="story-actions">
+              <span class="story-progress" id="story-progress">01 / 08</span>
+              <button class="ghost-btn story-skip" id="story-skip" type="button">跳过简报</button>
+              <button class="primary-btn story-next" id="story-next" type="button">
+                <span class="primary-btn-label">继续</span>
+                <span class="primary-btn-sub">NEXT TRANSMISSION</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="story-footer">
+          <span>BLACK RELAY / NORTHBANK</span>
+          <span>FOUR SQUADS // ONE STREET</span>
+          <span class="story-signal">LINK ENCRYPTED</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay result-overlay" id="result-overlay" hidden>
+      <div class="result-panel" id="result-panel">
+        <div class="result-topline">
+          <span class="classification" id="result-classification">AFTER ACTION REPORT</span>
+          <span class="classification dim" id="result-op">OP-044 // COLD VEIL</span>
+        </div>
+        <div class="result-head">
+          <span class="result-kicker">MISSION STATUS</span>
+          <h2 id="result-title">任务完成</h2>
+          <p class="result-english" id="result-english">MISSION ACCOMPLISHED</p>
+          <p class="result-reason" id="result-reason"></p>
+        </div>
+        <div class="result-grid" id="result-grid"></div>
+        <div class="result-objectives" id="result-objectives"></div>
+        <div class="result-actions">
+          <button class="primary-btn" id="btn-redeploy" type="button">
+            <span class="primary-btn-label">重新部署</span>
+            <span class="primary-btn-sub">REDEPLOY FIRE TEAM</span>
+          </button>
+          <button class="ghost-btn" id="btn-close-result" type="button">关闭战报</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="overlay help-overlay" id="help-overlay" hidden>
+      <div class="help-panel">
+        <div class="help-head">
+          <div>
+            <span class="panel-kicker">FIELD MANUAL</span>
+            <h2>战术终端操作手册</h2>
+          </div>
+          <button class="tool-btn compact" id="btn-close-help" type="button" aria-label="关闭手册"><span data-icon="close"></span></button>
+        </div>
+        <div class="help-grid">
+          <section>
+            <h3>指令</h3>
+            <dl class="key-list">
+              <dt><kbd>M</kbd></dt><dd>移动模式：点击高亮格移动。移动与攻击各耗 1 AP。</dd>
+              <dt><kbd>F</kbd></dt><dd>攻击模式：点击射程内敌军开火。每单位每回合仅可开火一次。</dd>
+              <dt><kbd>E</kbd></dt><dd>技能模式：火控标记、压制射击或定点狙杀。</dd>
+              <dt><kbd>R</kbd></dt><dd>为选中单位换弹：消耗 1 AP，从备弹补满当前弹匣。</dd>
+              <dt><kbd>左键</kbd></dt><dd>点击任意单位，在地图旁弹出单位速览；点击空白处或按 Esc 关闭。</dd>
+              <dt><kbd>右键</kbd></dt><dd>侦察任意单位，打开右侧完整敌我档案；不会改变当前选中或行动模式。</dd>
+              <dt><kbd>SPACE</kbd></dt><dd>结束己方回合，敌军开始行动。</dd>
+              <dt><kbd>ENTER</kbd></dt><dd>战前简报中继续下一条通讯；<kbd>ESC</kbd> 跳过简报。</dd>
+              <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dt><dd>快速选取阿尔法、布拉沃、查理、德尔塔小队。</dd>
+              <dt><kbd>H</kbd></dt><dd>打开/关闭本手册。</dd>
+              <dt><kbd>ESC</kbd></dt><dd>取消选取或关闭面板。</dd>
+            </dl>
+          </section>
+          <section>
+            <h3>交战规则</h3>
+            <ul class="rule-list">
+              <li>每支小队每回合 2 AP。移动、攻击、技能、换弹各消耗 1 AP；攻击与警戒射击消耗真实弹药。</li>
+              <li>命中率 = 武器命中 − 闪避 − 掩体 − 射程衰减 − 压制 − 士气惩罚，再叠加高地、标记与集群加成。</li>
+              <li>弹匣与备弹分开计算。三连发一次打 3 发，压制射击一次打 10 发；弹匣打空后必须换弹（R）。</li>
+              <li>标准弹与穿甲弹各有独立弹匣和备弹。穿甲弹提高穿透，但可能降低伤害或命中。</li>
+              <li>士气分为稳定 / 动摇 / 崩溃。动摇 −10 命中，崩溃 −20 命中且无法警戒；掩体后休整、靠近队长可恢复士气。</li>
+              <li>压制持续 2 回合，命中 −15，且无法执行警戒射击；射程超过最佳射程后每格 −3 命中，最多 −12。</li>
+              <li>护甲穿透会削减有效护甲；伤害至少造成 1 点。选中单位后可在档案中下达警戒射击或据守。</li>
+              <li>警戒射击消耗 1 AP 并结束激活，敌军进入反应范围时立即开火，反应命中 −15。</li>
+              <li>据守消耗 1 AP 并结束激活，获得 +15 掩体直到下个玩家回合。</li>
+              <li>掩体来自同格或相邻的废墟、路障、建筑与高架边缘。高架地形提供 +8 命中。</li>
+              <li>与城市节点相邻时，可消耗 1 AP 占领。监控节点提供 +8 命中，无人机坞每回合标记暴露敌军，广播节点恢复全队士气。</li>
+              <li>十二回合内消灭全部灰烬阵线武装人员即为胜利；四支小队全部损失或回合耗尽则任务失败。</li>
+            </ul>
+          </section>
+          <section>
+            <h3>小队能力</h3>
+            <div class="help-abilities">
+              <div><strong>凯恩 / 火控标记</strong><p>标记 7 格内敌军 2 回合，友军攻击该目标 +15 命中、+2 伤害。</p></div>
+              <div><strong>罗克 / 压制射击</strong><p>消耗 10 发弹药，压制目标及其相邻敌军 2 回合，为小队创造推进窗口。</p></div>
+              <div><strong>哈罗 / 定点狙杀</strong><p>消耗 1 发弹药，本次射击命中 +12、伤害 +3、穿透 +2，冷却 3 回合。</p></div>
+              <div><strong>诺克斯 / 压制弹幕</strong><p>BADGER 轻装甲火力平台，25mm 机炮可切换高爆或穿甲弹链，用压制弹幕撕开敌阵。</p></div>
+            </div>
+            <div class="help-note">
+              <span class="panel-kicker">TACTICAL NOTE</span>
+              <p>左键点击单位先看悬浮速览，右键查看右侧完整档案。先由凯恩标记高价值目标，罗克压制前沿，再由哈罗点名清除；注意弹匣与士气，不要在崩溃边缘强行警戒。</p>
+            </div>
+          </section>
+        </div>
+        <div class="help-footer">
+          <span>移动距离与射程均以格计算。</span>
+          <div class="help-footer-actions">
+            <a class="help-link" href="./icons.html" target="_blank" rel="noopener">FIELD MARKS ↗</a>
+            <a class="help-link" href="./roles.html" target="_blank" rel="noopener">ROLE MARKS ↗</a>
+            <button class="ghost-btn" id="btn-help-done" type="button">返回战术链路</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="unit-popover" id="unit-popover" role="status" aria-live="polite" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <div class="noise" aria-hidden="true"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

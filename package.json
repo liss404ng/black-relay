@@ -1,0 +1,14 @@
+{
+  "name": "black-relay",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BLACK RELAY — an isometric tactical skirmish prototype.",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

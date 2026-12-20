@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 600" role="img" aria-labelledby="title desc">
+  <title id="title">诺克斯，BADGER 轻装甲火力平台车组识别像</title>
+  <desc id="desc">线性风格的四轮轻装甲车侧影，炮塔与25毫米机炮朝向右侧，背景为深色测绘网格。</desc>
+  <defs>
+    <linearGradient id="void" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0c1713"/>
+      <stop offset=".58" stop-color="#06100c"/>
+      <stop offset="1" stop-color="#030806"/>
+    </linearGradient>
+    <linearGradient id="haze" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#b9d7a8" stop-opacity=".14"/>
+      <stop offset=".5" stop-color="#b9d7a8" stop-opacity=".02"/>
+      <stop offset="1" stop-color="#b9d7a8" stop-opacity=".1"/>
+    </linearGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0v40" fill="none" stroke="#b9d7a8" stroke-opacity=".08" stroke-width=".7"/>
+    </pattern>
+    <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 3.5h4" stroke="#b9d7a8" stroke-opacity=".045" stroke-width=".6"/>
+    </pattern>
+    <clipPath id="frame">
+      <path d="M28 28h424v544H28z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="480" height="600" fill="url(#void)"/>
+  <g clip-path="url(#frame)">
+    <rect width="480" height="600" fill="url(#grid)"/>
+    <path d="M28 28h424v544H28z" fill="url(#haze)"/>
+    <rect width="480" height="600" fill="url(#scan)"/>
+
+    <!-- horizon / survey marks -->
+    <path d="M28 446h424M28 470h424M68 188h344" stroke="#b9d7a8" stroke-opacity=".2" stroke-width="1"/>
+    <path d="M28 214h26M426 214h26M28 406h26M426 406h26" stroke="#b9d7a8" stroke-opacity=".4" stroke-width="1"/>
+    <g fill="#b9d7a8" fill-opacity=".42" font-family="'Share Tech Mono', Consolas, monospace" font-size="10" letter-spacing="2">
+      <text x="46" y="74">ODA-04 // LIGHT ARMOR</text>
+      <text x="46" y="92">CREW 03 · FIRE SUPPORT</text>
+      <text x="46" y="548">BADGER / KNOX</text>
+      <text x="338" y="548">FRAME 04/04</text>
+    </g>
+
+    <!-- technical ruler -->
+    <g stroke="#b9d7a8" stroke-opacity=".35" stroke-width="1">
+      <path d="M58 512h364M58 508v8M103 510v4M148 508v8M193 510v4M238 508v8M283 510v4M328 508v8M373 510v4M418 508v8"/>
+    </g>
+    <text x="58" y="534" fill="#b9d7a8" fill-opacity=".35" font-family="'Share Tech Mono', Consolas, monospace" font-size="8" letter-spacing="2">0</text>
+    <text x="404" y="534" fill="#b9d7a8" fill-opacity=".35" font-family="'Share Tech Mono', Consolas, monospace" font-size="8" letter-spacing="2">25M</text>
+
+    <!-- vehicle shadow -->
+    <ellipse cx="246" cy="464" rx="152" ry="18" fill="#000" fill-opacity=".6"/>
+
+    <!-- vehicle hull side profile -->
+    <g transform="translate(38 0)" fill="none" stroke="#cfe5c1" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round">
+      <!-- lower hull / skirts -->
+      <path d="M48 430l16-44h60l16 7h132l26-18h44l50 34-8 21z" fill="#0b1712"/>
+      <path d="M64 430h306l8-18M92 390h230M105 408h240" stroke-opacity=".5" stroke-width="1.2"/>
+      <path d="M84 386l-9 44M344 386l14 44" stroke-opacity=".55"/>
+      <!-- wheels -->
+      <g stroke="#cfe5c1" stroke-width="2.4">
+        <circle cx="104" cy="431" r="28" fill="#050b08"/>
+        <circle cx="104" cy="431" r="16" stroke-opacity=".7"/>
+        <circle cx="104" cy="431" r="4" fill="#cfe5c1" stroke="none"/>
+        <circle cx="338" cy="431" r="28" fill="#050b08"/>
+        <circle cx="338" cy="431" r="16" stroke-opacity=".7"/>
+        <circle cx="338" cy="431" r="4" fill="#cfe5c1" stroke="none"/>
+        <path d="M82 410l-12 7M126 410l12 7M316 410l-12 7M360 410l12 7" stroke-opacity=".4" stroke-width="1.4"/>
+      </g>
+      <!-- upper hull / slopes -->
+      <path d="M124 386l16-34h112l24 13 60-1 22 22-10 10H124z" fill="#0d1a14"/>
+      <path d="M140 352l-8 34M252 365l-22 21M274 364h64" stroke-opacity=".55" stroke-width="1.2"/>
+      <path d="M152 368h94M160 380h118" stroke-opacity=".28" stroke-width="1"/>
+      <!-- turret -->
+      <path d="M214 352l18-34h74l26 20-4 15-50 4-22-5z" fill="#0b1712"/>
+      <path d="M238 330h50l18 14-8 9h-58z" fill="#cfe5c1" fill-opacity=".045"/>
+      <!-- hatch -->
+      <path d="M260 318l12-9 18 8-2 12-20 2z" fill="#07100c"/>
+      <path d="M273 309v-12M269 297h8" stroke-width="1.4"/>
+      <!-- main gun -->
+      <path d="M310 338l98-2 6 4-1 6-101 4z" fill="#0b1712"/>
+      <path d="M352 348l-8 4M386 347l-6 4M412 339l2 8" stroke-opacity=".5" stroke-width="1.2"/>
+      <!-- coax / sight -->
+      <path d="M318 354l63 1 3 5-1 5-65-2z" fill="#07100c" stroke-opacity=".7"/>
+      <circle cx="392" cy="358" r="5" stroke-opacity=".8"/>
+      <!-- antennae -->
+      <path d="M230 318l-18-58M212 260l-6-2M212 260l2 7" stroke-opacity=".7" stroke-width="1.3"/>
+      <path d="M292 310l14-31 8-2" stroke-opacity=".5" stroke-width="1.2"/>
+      <!-- side marking -->
+      <path d="M154 396l6-6 6 6-6 6zM176 390h20M176 398h14" stroke-opacity=".6" stroke-width="1.2"/>
+      <!-- rear stowage -->
+      <path d="M72 392h26l-4 16H72zM60 402h10" stroke-opacity=".7" stroke-width="1.4"/>
+    </g>
+
+    <!-- offset registration brackets -->
+    <g stroke="#b9d7a8" stroke-opacity=".55" stroke-width="1.2" fill="none">
+      <path d="M28 76V28h48M404 28h48v48M452 524v48h-48M76 572H28v-48"/>
+      <path d="M220 138h40M240 118v40" stroke-opacity=".3"/>
+    </g>
+
+    <!-- signal stamp -->
+    <g transform="translate(364 108) rotate(-90)" fill="none" stroke="#b9d7a8" stroke-opacity=".38" stroke-width="1">
+      <path d="M0 0h76v20H0z"/>
+      <text x="8" y="14" fill="#b9d7a8" fill-opacity=".55" stroke="none" font-family="'Share Tech Mono', Consolas, monospace" font-size="9" letter-spacing="2">CREW VERIFIED</text>
+    </g>
+  </g>
+</svg>

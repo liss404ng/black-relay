@@ -3,6 +3,7 @@ import { Battle } from './game/battle.js';
 import { cellsInRange, keyOf, pathFrom } from './core/grid.js';
 import { describeReason, hasLineOfSight } from './core/rules.js';
 import { IsometricRenderer } from './render/renderer.js';
+import { resolveWeaponFx, tracerLayout } from './render/weaponFx.js';
 import { AudioKit } from './audio/audio.js';
 import { Hud } from './ui/hud.js';
 
@@ -164,6 +165,7 @@ class BlackRelayApp {
   _blockedByOverlay() {
     return (
       this.hud.isIntroOpen() ||
+      this.hud.isBriefingOpen() ||
       this.hud.isStoryOpen() ||
       this.hud.isHelpOpen() ||
       this.hud.isResultOpen()
@@ -272,7 +274,7 @@ class BlackRelayApp {
     const pick = this.renderer.pick(x, y);
     const preview =
       this.selectedId &&
-      pick.unit?.side === 'brood' &&
+      this.battle.isEnemyUnit(pick.unit) &&
       this.mode === 'attack' &&
       this.battle.phase === 'player' &&
       !this.busy
@@ -330,7 +332,7 @@ class BlackRelayApp {
     }
     if (
       this.mode === 'attack' &&
-      this.hover.unit?.side === 'brood' &&
+      this.battle?.isEnemyUnit(this.hover.unit) &&
       this.battle?.phase === 'player'
     ) {
       this.canvas.style.cursor = this.hover.preview?.valid ? 'crosshair' : 'not-allowed';
@@ -489,7 +491,7 @@ class BlackRelayApp {
 
     if (this.mode === 'ability' && selected?.alive && selected.ability) {
       const targetType = selected.ability.target;
-      if (targetType === 'enemy' && unit?.side === 'brood' && unit.alive) {
+      if (targetType === 'enemy' && this.battle.isEnemyUnit(unit) && unit.alive) {
         void this.performAbility(selected, unit);
         return;
       }
@@ -509,7 +511,7 @@ class BlackRelayApp {
       return;
     }
 
-    if (unit?.side === 'brood' && unit.alive && this.mode !== 'attack') {
+    if (this.battle.isEnemyUnit(unit) && unit.alive && this.mode !== 'attack') {
       this.inspectUnit(unit.id);
       this.hud.showUnitPopover(unit, this.battle, anchor);
       return;
@@ -521,7 +523,7 @@ class BlackRelayApp {
     }
 
     if (this.mode === 'attack') {
-      if (unit?.side === 'brood' && unit.alive) {
+      if (this.battle.isEnemyUnit(unit) && unit.alive) {
         void this.performAttack(selected, unit);
       } else {
         this.flashHint('攻击模式：点击射程内的敌方单位。', 'warn');
@@ -989,7 +991,7 @@ class BlackRelayApp {
           this.level.map.width,
           this.level.map.height,
         ).filter((cell) => hasLineOfSight(this.level, live, cell));
-        if (this.hover.unit?.side === 'brood' && this.hover.unit.alive) {
+        if (this.battle.isEnemyUnit(this.hover.unit) && this.hover.unit.alive) {
           const preview = this.makePreview(live, this.hover.unit);
           patch.attackPreview = {
             attacker: live,
@@ -1205,9 +1207,7 @@ class BlackRelayApp {
         this.hud.update(this.battle, this.state());
         this.hud.showBanner(
           `TURN ${String(event.round).padStart(2, '0')}`,
-          `ROUND ${String(event.round).padStart(2, '0')} / ${String(
-            this.level.maxTurns,
-          ).padStart(2, '0')} · ${this.level.codeName}`,
+          `ROUND ${String(event.round).padStart(2, '0')} · ${this.level.codeName}`,
         );
         this.audio.round(event.round);
         return;
@@ -1311,23 +1311,74 @@ class BlackRelayApp {
         : '#ff6f66';
     const targetColor =
       target.side === 'player' ? target.faction?.color ?? '#9bffc9' : '#ff6f66';
+    const fx = resolveWeaponFx(event.profile);
+    const shots = tracerLayout(fx);
+    const flight =
+      fx.category === 'marksman'
+        ? 190
+        : fx.category === 'autocannon'
+          ? 210
+          : fx.category === 'shotgun'
+            ? 120
+            : fx.category === 'lmg'
+              ? 170
+              : 150;
+    const impactDelay = Math.max(55, flight - 20);
     this.audio.weapon(attacker.side, {
       hit: event.hit,
       crit: event.crit,
       killed: event.killed,
     });
-    this.renderer.effects.add('muzzle', 180, { cell: attacker, color });
-    this.renderer.effects.add('tracer', 420, {
-      from: attacker,
-      to: target,
-      color,
-    });
+    for (let index = 0; index < fx.muzzleCount; index += 1) {
+      this.renderer.effects.add('muzzle', 170, {
+        cell: attacker,
+        to: target,
+        color,
+        scale: fx.heavy ? 1.7 : 1,
+        delay: index * fx.muzzleStagger,
+      });
+    }
+    for (const shot of shots) {
+      this.renderer.effects.add('tracer', flight, {
+        from: attacker,
+        to: target,
+        color,
+        width: shot.width,
+        smoke: fx.smoke,
+        fromJitter: shot.fromJitter,
+        toJitter: shot.toJitter,
+        seed: shot.index,
+        delay: shot.delay,
+      });
+    }
+    const groundOffset = { x: 0, y: 8 };
     if (event.hit) {
       this.renderer.effects.add('impact', 680, {
         cell: target,
         color: event.crit ? '#ffd27d' : targetColor,
-        delay: 95,
+        delay: impactDelay,
+        scale: fx.impactScale,
+        seed: shots[0]?.index ?? 0,
       });
+      this.renderer.effects.add('dust', fx.dustLife, {
+        cell: target,
+        scale: fx.dustScale,
+        count: fx.dustCount,
+        heavy: fx.heavy,
+        color: fx.dustColor,
+        offset: groundOffset,
+        delay: impactDelay + 10,
+      });
+      if (fx.residue > 0) {
+        this.renderer.effects.add('smoke', fx.residueLife, {
+          cell: target,
+          scale: fx.dustScale,
+          count: 4 + Math.round(fx.residue * 5),
+          color: '#9aa094',
+          offset: groundOffset,
+          delay: impactDelay + 55,
+        });
+      }
       const damageText =
         event.shieldAbsorbed > 0 && event.damage === 0
           ? `SHIELD -${event.shieldAbsorbed}`
@@ -1342,24 +1393,44 @@ class BlackRelayApp {
               ? '#ffd27d'
               : '#ff8d84',
         big: event.crit || event.killed,
-        delay: 100,
+        delay: impactDelay + 5,
       });
       if (event.shieldAbsorbed > 0 && event.damage > 0) {
         this.renderer.effects.add('float', 780, {
           cell: target,
           text: `SH -${event.shieldAbsorbed}`,
           color: '#7de9ff',
-          delay: 260,
+          delay: impactDelay + 160,
         });
       }
-      this.renderer.addShake(event.crit || event.killed ? 9 : 4, event.killed ? 360 : 210);
+      this.renderer.addShake(
+        fx.shake + (event.crit ? 2 : 0) + (event.killed ? 2 : 0),
+        fx.shakeDuration + (event.killed ? 140 : event.crit ? 90 : 0),
+      );
     } else {
+      const miss = shots[0] ?? { toJitter: { x: 0, y: 0 } };
+      this.renderer.effects.add('dust', Math.round(fx.dustLife * 0.85), {
+        cell: target,
+        scale: Math.max(0.5, fx.dustScale * 0.7),
+        count: Math.max(5, Math.round(fx.dustCount * 0.55)),
+        heavy: false,
+        color: '#a3a596',
+        offset: {
+          x: (miss.toJitter?.x ?? 0) + 8,
+          y: 9 + (miss.toJitter?.y ?? 0) * 0.5,
+        },
+        delay: impactDelay + 10,
+      });
       this.renderer.effects.add('float', 900, {
         cell: target,
         text: 'MISS',
         color: '#8ca39b',
-        delay: 100,
+        delay: impactDelay + 10,
       });
+      this.renderer.addShake(
+        Math.max(2, Math.round(fx.shake * 0.5)),
+        Math.round(fx.shakeDuration * 0.7),
+      );
     }
     this.updateHud();
     await sleep(event.hit ? 500 : 360);

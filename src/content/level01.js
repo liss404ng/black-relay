@@ -658,7 +658,6 @@ export const LEVEL_01 = Object.freeze({
   sectorName: '凯夫里边疆',
   classification: '绝密 // 仅限指挥部',
   stamp: 'TOP SECRET',
-  maxTurns: 10,
   spawnRounds: [3, 5, 7],
   spawnCap: 8,
   map,

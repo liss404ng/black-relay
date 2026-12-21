@@ -90,7 +90,7 @@ export class Battle {
         ? '消灭全部敌方武装人员'
         : '摧毁裂隙信标';
     await this._say(
-      `${this.level.opCode} ${this.level.codeName}：${objective}。行动窗口 ${this.level.maxTurns} 回合。`,
+      `${this.level.opCode} ${this.level.codeName}：${objective}。行动窗口已解除，按战术节奏推进。`,
       'accent',
     );
     await this.startPlayerRound();
@@ -196,6 +196,10 @@ export class Battle {
 
   getHostiles() {
     return this.units.filter((unit) => unit.side === this.enemySide);
+  }
+
+  isEnemyUnit(unit) {
+    return Boolean(unit && unit.side === this.enemySide);
   }
 
   getBeacon() {
@@ -1082,10 +1086,6 @@ export class Battle {
   async startPlayerRound() {
     if (this.endState) return;
     this.round += 1;
-    if (this.round > this.level.maxTurns) {
-      await this._finish('defeat', '战术窗口关闭，舰队已进入无差别净火航线。');
-      return;
-    }
     this.phase = 'player';
     let healed = 0;
 
@@ -1118,10 +1118,9 @@ export class Battle {
     await this._emit({
       type: 'round',
       round: this.round,
-      maxTurns: this.level.maxTurns,
     });
     await this._say(
-      `第 ${this.round}/${this.level.maxTurns} 回合 · 协约行动`,
+      `第 ${this.round} 回合 · 协约行动`,
       'system',
     );
     if (healed > 0) {
@@ -1171,14 +1170,6 @@ export class Battle {
         return ok();
       }
     }
-    if (this.round >= this.level.maxTurns) {
-      await this._finish(
-        'defeat',
-        `${this.level.maxTurns} 回合的行动窗口耗尽，任务目标未完成。`,
-      );
-      return ok();
-    }
-
     this.phase = 'enemy';
     await this._emit({ type: 'phase', phase: 'enemy', round: this.round });
     await this._say(

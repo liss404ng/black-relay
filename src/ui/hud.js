@@ -103,6 +103,11 @@ export class Hud {
       briefCopy: el('brief-copy'),
       briefWindow: el('brief-window'),
       briefThreat: el('brief-threat'),
+      briefLaunch: el('brief-launch'),
+      briefLaunchTitle: el('brief-launch-title'),
+      briefLaunchCode: el('brief-launch-code'),
+      briefOverlay: el('brief-overlay'),
+      btnCloseBrief: el('btn-close-brief'),
       objectivesList: el('objectives-list'),
       roster: el('roster'),
       teamAvatarStrip: el('team-avatar-strip'),
@@ -180,6 +185,28 @@ export class Hud {
     });
     this.dom.storyNext.addEventListener('click', () => this.advanceStory());
     this.dom.storySkip.addEventListener('click', () => this.skipStory());
+
+    this.dom.briefLaunch?.addEventListener('click', () => this.showBriefing());
+    this.dom.btnCloseBrief?.addEventListener('click', () => this.hideBriefing());
+    this.dom.briefOverlay?.addEventListener('click', (event) => {
+      if (event.target === this.dom.briefOverlay) this.hideBriefing();
+    });
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (!this.isBriefingOpen()) return;
+        if (event.key === 'Escape') {
+          this.hideBriefing();
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+        if (event.key !== 'Tab') {
+          event.stopPropagation();
+        }
+      },
+      true,
+    );
 
     this.dom.btnSound.addEventListener('click', () => cb.onSoundToggle?.());
     this.dom.btnRestart.addEventListener('click', () => cb.onRestart?.());
@@ -283,8 +310,12 @@ export class Hud {
     this.dom.briefCopy.innerHTML = level.briefing
       .map((paragraph) => `<p>${esc(paragraph)}</p>`)
       .join('');
-    this.dom.briefWindow.textContent = `${pad(level.maxTurns)} TURNS`;
+    this.dom.briefWindow.textContent = 'OPEN CLOCK';
     this.dom.briefThreat.textContent = level.enemyName ?? 'HOSTILE FORCE';
+    if (this.dom.briefLaunchTitle) this.dom.briefLaunchTitle.textContent = level.name;
+    if (this.dom.briefLaunchCode) {
+      this.dom.briefLaunchCode.textContent = `${level.opCode} // ${level.codeName}`;
+    }
     this.dom.storyOp.textContent = `${level.opCode} // ${level.codeName}`;
     this.dom.statusSeed.textContent = `SEED ----`;
 
@@ -299,7 +330,7 @@ export class Hud {
     this._renderTargetFeed(null);
     this._renderOrders(null);
     this._renderRoster(null, null);
-    this.dom.stripRound.textContent = `-- / ${pad(level.maxTurns)}`;
+    this.dom.stripRound.textContent = '--';
     this.dom.stripHostiles.textContent = '--';
     this.dom.stripThreat.textContent = 'STANDBY';
     this.dom.stripUplink.textContent = 'SYNC';
@@ -388,7 +419,7 @@ export class Hud {
       .map((paragraph) => `<p>${esc(paragraph)}</p>`)
       .join('');
     this.dom.introObjective.textContent = level.objectives.primary.title;
-    this.dom.introObjectiveSub.textContent = `${pad(level.maxTurns)} 回合行动窗口 · 城市封锁倒计时`;
+    this.dom.introObjectiveSub.textContent = '行动窗口已解除 · 城市节点争夺';
     const factions = Object.values(level.factions).filter(
       (faction) => faction.id !== (level.enemyFaction ?? 'brood'),
     );
@@ -445,9 +476,7 @@ export class Hud {
       .filter((unit) => unit.alive && !unit.objective);
 
     this.dom.stripRound.textContent =
-      battle.round > 0
-        ? `${pad(battle.round)} / ${pad(this.level.maxTurns)}`
-        : `-- / ${pad(this.level.maxTurns)}`;
+      battle.round > 0 ? `R${pad(battle.round)}` : '--';
     this.dom.stripHostiles.textContent = String(aliveHostiles.length);
     this.dom.stripThreat.textContent = this._threatLabel(battle, phase, aliveHostiles.length);
     this.dom.stripThreat.className =
@@ -716,7 +745,7 @@ export class Hud {
       this.dom.selectionDetail.innerHTML = `
         <div class="empty-state">
           <span class="empty-glyph">${icon('squad')}</span>
-          <p>点击任意小队查看完整档案；右键地图单位可直接侦察。四支小队各自拥有 2 AP 行动指令。</p>
+          <p>点击地图上的小队，或使用下方编队卡查看完整档案；右键地图单位可直接侦察。四支小队各自拥有 2 AP 行动指令。</p>
         </div>`;
       return;
     }
@@ -1416,7 +1445,7 @@ export class Hud {
       ? battle.endState.outcome === 'victory'
         ? 'SECURED'
         : 'FAILED'
-      : `R${pad(battle.round)} / ${pad(this.level.maxTurns)}`;
+      : `R${pad(battle.round)} · NO LIMIT`;
     const values = { primary, secondary, constraint };
     for (const key of ['primary', 'secondary', 'constraint']) {
       const status = this.dom.objectiveStatus[key];
@@ -1481,6 +1510,7 @@ export class Hud {
   }
 
   showHelp() {
+    this.hideBriefing();
     this.hideUnitPopover();
     this.dom.helpOverlay.hidden = false;
   }
@@ -1497,6 +1527,23 @@ export class Hud {
     return !this.dom.helpOverlay.hidden;
   }
 
+  showBriefing() {
+    if (!this.dom.briefOverlay) return;
+    this.hideUnitPopover();
+    this.dom.briefOverlay.hidden = false;
+    this.dom.btnCloseBrief?.focus?.({ preventScroll: true });
+  }
+
+  hideBriefing() {
+    if (!this.dom.briefOverlay || this.dom.briefOverlay.hidden) return;
+    this.dom.briefOverlay.hidden = true;
+    this.dom.briefLaunch?.focus?.({ preventScroll: true });
+  }
+
+  isBriefingOpen() {
+    return Boolean(this.dom.briefOverlay && !this.dom.briefOverlay.hidden);
+  }
+
   isIntroOpen() {
     return !this.dom.introOverlay.hidden;
   }
@@ -1506,6 +1553,7 @@ export class Hud {
   }
 
   showIntro() {
+    this.hideBriefing();
     this.dom.introOverlay.hidden = false;
   }
 
@@ -1523,6 +1571,7 @@ export class Hud {
       return;
     }
     this.hideUnitPopover();
+    this.hideBriefing();
     this.hideIntro();
     this.hideHelp();
     this.hideResult();
@@ -1625,6 +1674,7 @@ export class Hud {
 
   showResult(endState) {
     if (!endState) return;
+    this.hideBriefing();
     this.hideUnitPopover();
     const victory = endState.outcome === 'victory';
     const stats = endState.stats;
@@ -1641,7 +1691,7 @@ export class Hud {
     this.dom.resultEnglish.textContent = victory ? 'MISSION ACCOMPLISHED' : 'MISSION FAILED';
     this.dom.resultReason.textContent = endState.reason;
     const resultStats = [
-      ['ROUNDS', `${pad(endState.round)} / ${pad(this.level.maxTurns)}`],
+      ['ROUNDS', `${pad(endState.round)}`],
       ['HOSTILES KILLED', stats.kills],
       ['DAMAGE DEALT', stats.damageDealt],
       ['FRIENDLY SHOTS', playerShots],

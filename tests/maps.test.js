@@ -74,11 +74,11 @@ function validateTemplate(label, result, width, height, minimumTerrains = 8) {
   return new Set(props.map((tile) => tile.prop.type));
 }
 
-test('city core is a deterministic, connected 22x14 urban template', () => {
+test('city core is a deterministic, connected 30x18 urban template', () => {
   const first = buildCityCore();
   const second = buildCityCore();
   assert.equal(first.map.rows.join('|'), second.map.rows.join('|'));
-  const propTypes = validateTemplate('city-core', first, 22, 14);
+  const propTypes = validateTemplate('city-core', first, 30, 18);
   for (const landmark of ['monument', 'helipad', 'neon_sign', 'checkpoint']) {
     assert.ok(propTypes.has(landmark), `city-core: missing landmark ${landmark}`);
   }

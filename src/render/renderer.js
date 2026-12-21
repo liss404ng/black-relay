@@ -1,4 +1,5 @@
 import { EffectSystem } from './fx.js';
+import { drawUnitPlate, unitCardMetrics } from './unitCards.js';
 
 /** Isometric cell metrics in "world" units. */
 const TW = 88;
@@ -86,6 +87,7 @@ export class IsometricRenderer {
     this.dpr = 1;
     this.time = performance.now();
     this.camera = { zoom: 1, originX: 0, originY: 0 };
+    this._framed = false;
     this.highlight = {
       move: [],
       attack: [],
@@ -155,13 +157,24 @@ export class IsometricRenderer {
     const height = Math.max(1, Math.round(this.canvas.clientHeight || 0));
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (width !== this.width || height !== this.height || dpr !== this.dpr) {
+      const previousWidth = this.width;
+      const previousHeight = this.height;
+      const wasFramed = this._framed;
       this.width = width;
       this.height = height;
       this.dpr = dpr;
       this.canvas.width = Math.round(width * dpr);
       this.canvas.height = Math.round(height * dpr);
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      this.fit();
+      if (!wasFramed) {
+        this.fit();
+      } else {
+        // HUD updates can change the canvas by a few pixels between rounds.
+        // Keep the player's current zoom and recenter on the same world point
+        // instead of snapping back to the overview framing.
+        this.camera.originX += (width - previousWidth) / 2;
+        this.camera.originY += (height - previousHeight) / 2;
+      }
     }
   }
 
@@ -191,9 +204,11 @@ export class IsometricRenderer {
     this.camera.originX = this.width / 2 - ((minX + maxX) / 2) * zoom;
     this.camera.originY =
       padTop + usableH / 2 - ((minY + maxY) / 2) * zoom;
+    this._framed = true;
   }
 
   resetView() {
+    this._framed = true;
     this.fit();
   }
 
@@ -2549,26 +2564,17 @@ export class IsometricRenderer {
   }
 
   drawPlate(ctx, unit, base, now) {
-    const s = clamp(this.zoom, 0.55, 1.35);
-    const armor = unit.kind === 'armor';
-    const width = (armor ? 54 : 44) * s;
-    const height = (armor ? 45 : 52) * s;
-    const left = base.x - width / 2;
-    const top = base.y - height - 3 * s;
-    const bottom = top + height;
+    // Ground shadow, anchor stem and selection diamond stay in the renderer;
+    // every card detail is drawn by the shared unit-card library.
+    const metrics = unitCardMetrics(unit, base, this.zoom);
+    const { scale: s, left, top, width, height, bottom } = metrics;
     const accent = unit.faction.color;
-    const rgb = unit.faction.rgb;
     const selected = this.highlight.selectedUnit?.id === unit.id;
     const inspected = this.highlight.inspectedUnit?.id === unit.id;
     const hovered = this.highlight.hoverUnit?.id === unit.id;
     const pulse = 0.5 + Math.sin(now * 0.006) * 0.5;
 
-    unit._hitBox = {
-      x: left - 5 * s,
-      y: top - 7 * s,
-      w: width + 10 * s,
-      h: height + 16 * s,
-    };
+    unit._hitBox = metrics.hitBox;
 
     ctx.save();
     ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
@@ -2598,198 +2604,52 @@ export class IsometricRenderer {
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-
-    for (let depth = 2; depth >= 0; depth -= 1) {
-      const offset = depth * 1.6 * s;
-      ctx.save();
-      ctx.translate(0, offset);
-      platePath(ctx, left, top, width, height, s);
-      if (depth === 0) {
-        const fill = ctx.createLinearGradient(0, top, 0, bottom);
-        fill.addColorStop(0, `rgba(${rgb}, 0.3)`);
-        fill.addColorStop(0.55, `rgba(${rgb}, 0.1)`);
-        fill.addColorStop(1, 'rgba(3, 12, 9, 0.96)');
-        ctx.fillStyle = fill;
-      } else {
-        ctx.fillStyle = depth === 2 ? 'rgba(0, 0, 0, 0.55)' : 'rgba(3, 10, 7, 0.8)';
-      }
-      ctx.fill();
-      if (depth === 0) {
-        ctx.strokeStyle = hovered ? C.white : accent;
-        ctx.lineWidth = hovered ? 1.6 : 1.2;
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
-    ctx.save();
-    platePath(ctx, left, top, width, height, s);
-    ctx.clip();
-    ctx.fillStyle = accent;
-    ctx.globalAlpha = 0.85;
-    ctx.fillRect(left, top, width, 2.8 * s);
-    ctx.globalAlpha = 0.08;
-    for (let index = 0; index < 6; index += 1) {
-      ctx.fillRect(
-        left,
-        top + (height / 6) * index,
-        width,
-        1,
-      );
-    }
     ctx.restore();
 
-    ctx.save();
-    platePath(ctx, left, top, width, height, s);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-    ctx.restore();
-
-    this.drawGlyph(
-      ctx,
-      unit,
-      base.x,
-      top + height * 0.43,
-      width * 0.62,
-      height * 0.35,
-    );
-
-    ctx.save();
-    ctx.fillStyle = accent;
-    ctx.font = `600 ${6.8 * s}px "Share Tech Mono", "Cascadia Mono", Consolas, monospace`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(unit.tag, left + 4 * s, top + 8 * s);
-    ctx.restore();
-
-    if (unit.side === 'player') {
-      for (let index = 0; index < 2; index += 1) {
-        const px = left + width - 5 * s - index * 5 * s;
-        const py = top + 5.5 * s;
-        ctx.fillStyle =
-          unit.ap > index ? accent : 'rgba(155, 255, 201, 0.14)';
-        ctx.fillRect(px, py, 3.2 * s, 3.2 * s);
-      }
-    } else {
-      ctx.save();
-      ctx.strokeStyle = 'rgba(255, 111, 102, 0.7)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(left + width - 8 * s, top + 5 * s);
-      ctx.lineTo(left + width - 4 * s, top + 9 * s);
-      ctx.lineTo(left + width - 8 * s, top + 13 * s);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    ctx.save();
-    ctx.fillStyle = 'rgba(235, 255, 245, 0.82)';
-    ctx.font = `500 ${7.4 * s}px "Microsoft YaHei", "Noto Sans SC", sans-serif`;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(unit.name, base.x, bottom - 14 * s);
-    ctx.restore();
-
-    const hpRatio = clamp(unit.hp / unit.maxHp, 0, 1);
-    const barX = left + 4 * s;
-    const barY = bottom - 8.5 * s;
-    const barW = width - 8 * s;
-    const barH = 3.2 * s;
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
-    ctx.fillRect(barX, barY, barW, barH);
-    ctx.fillStyle =
-      hpRatio < 0.3 && unit.side === 'player' ? C.red : accent;
-    ctx.fillRect(barX, barY, barW * hpRatio, barH);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.lineWidth = 0.5;
-    ctx.strokeRect(barX, barY, barW, barH);
-
-    if (unit.shield > 0) {
-      ctx.strokeStyle = 'rgba(125, 233, 255, 0.75)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(left - 2 * s, top - 2 * s, width + 4 * s, height + 4 * s);
-      ctx.fillStyle = C.cyan;
-      ctx.font = `600 ${6.2 * s}px "Share Tech Mono", Consolas, monospace`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`SH ${unit.shield}`, base.x, top - 5 * s);
-    }
-
-    if (unit.marked > 0) {
-      ctx.save();
-      ctx.strokeStyle = C.amber;
-      ctx.lineWidth = 1;
-      ctx.setLineDash([3 * s, 3 * s]);
-      ctx.globalAlpha = 0.8;
-      ctx.strokeRect(left - 3 * s, top - 3 * s, width + 6 * s, height + 6 * s);
-      ctx.setLineDash([]);
-      const mx = left + width - 7 * s;
-      const my = top + 16 * s;
-      ctx.beginPath();
-      ctx.arc(mx, my, 3.4 * s, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(mx - 5 * s, my);
-      ctx.lineTo(mx + 5 * s, my);
-      ctx.moveTo(mx, my - 5 * s);
-      ctx.lineTo(mx, my + 5 * s);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    const statusTags = [];
-    if (unit.overwatch) statusTags.push(['OVR', C.cyan]);
-    if (unit.braced) statusTags.push(['BRC', C.phosphor]);
-    if (unit.suppressed > 0) statusTags.push([`SUP${unit.suppressed}`, C.red]);
-    if (unit.side === 'player' && unit.morale != null && unit.morale < 50) {
-      statusTags.push([
-        unit.morale < 25 ? 'MOR·PIN' : 'MOR·SHK',
-        unit.morale < 25 ? C.red : C.amber,
-      ]);
-    }
-    if (statusTags.length) {
-      const label = statusTags.map(([text]) => text).join(' · ');
-      ctx.save();
-      ctx.font = `600 ${5.4 * s}px "Share Tech Mono", Consolas, monospace`;
-      const tagWidth = ctx.measureText(label).width + 6 * s;
-      ctx.fillStyle = 'rgba(2, 9, 7, 0.86)';
-      ctx.fillRect(left, top - 13.5 * s, tagWidth, 7.5 * s);
-      ctx.strokeStyle = statusTags[0][1];
-      ctx.globalAlpha = 0.7;
-      ctx.strokeRect(left, top - 13.5 * s, tagWidth, 7.5 * s);
-      ctx.globalAlpha = 1;
-      ctx.fillStyle = statusTags[0][1];
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, left + 3 * s, top - 9.7 * s);
-      ctx.restore();
-    }
-
-    if (unit.ability && unit.cooldown > 0) {
-      ctx.save();
-      ctx.fillStyle = 'rgba(4, 12, 9, 0.85)';
-      ctx.strokeStyle = 'rgba(255, 210, 125, 0.6)';
-      ctx.lineWidth = 0.8;
-      ctx.beginPath();
-      ctx.arc(left + 2 * s, top + height - 2 * s, 5 * s, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = C.amber;
-      ctx.font = `600 ${5.5 * s}px "Share Tech Mono", Consolas, monospace`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(String(unit.cooldown), left + 2 * s, top + height - 2 * s);
-      ctx.restore();
-    }
+    drawUnitPlate(ctx, unit, base, now, {
+      zoom: this.zoom,
+      metrics,
+      selected,
+      inspected,
+      hovered,
+      drawGlyph: (glyphCtx, glyphUnit, cx, cy, glyphWidth, glyphHeight) =>
+        this.drawGlyph(glyphCtx, glyphUnit, cx, cy, glyphWidth, glyphHeight),
+    });
 
     if (selected) {
-      this.drawBrackets(ctx, left - 5 * s, top - 6 * s, width + 10 * s, height + 12 * s, accent, 0.65 + pulse * 0.35, 7 * s);
+      this.drawBrackets(
+        ctx,
+        left - 5 * s,
+        top - 6 * s,
+        width + 10 * s,
+        height + 12 * s,
+        accent,
+        0.65 + pulse * 0.35,
+        7 * s,
+      );
     } else if (inspected) {
-      this.drawBrackets(ctx, left - 5 * s, top - 6 * s, width + 10 * s, height + 12 * s, C.cyan, 0.55 + pulse * 0.3, 7 * s);
+      this.drawBrackets(
+        ctx,
+        left - 5 * s,
+        top - 6 * s,
+        width + 10 * s,
+        height + 12 * s,
+        C.cyan,
+        0.55 + pulse * 0.3,
+        7 * s,
+      );
     } else if (hovered) {
-      this.drawBrackets(ctx, left - 3 * s, top - 4 * s, width + 6 * s, height + 8 * s, C.white, 0.55, 5 * s);
+      this.drawBrackets(
+        ctx,
+        left - 3 * s,
+        top - 4 * s,
+        width + 6 * s,
+        height + 8 * s,
+        C.white,
+        0.55,
+        5 * s,
+      );
     }
-    ctx.restore();
   }
 
   drawGlyph(ctx, unit, cx, cy, width, height) {
@@ -3351,9 +3211,8 @@ export class IsometricRenderer {
 
     if (this.battle) {
       const phase = this.battle.phase;
-      const turn = `TURN ${String(this.battle.round).padStart(2, '0')} / ${String(
-        this.level.maxTurns,
-      ).padStart(2, '0')}`;
+      // No turn cap in the current mission rotation — show the round only.
+      const turn = `ROUND ${String(this.battle.round).padStart(2, '0')} // NO LIMIT`;
       this.label(ctx, turn, width / 2, 24, {
         size: 10,
         color: C.phosphor,

@@ -353,7 +353,6 @@ export const MISSION_01 = Object.freeze({
   sectorName: '新港市 · 北岸中枢',
   classification: '机密 // 城市反恐',
   stamp: 'URBAN OPS',
-  maxTurns: 12,
   spawnRounds: [],
   spawnCap: 0,
   objectiveKind: 'eliminate',
@@ -400,9 +399,9 @@ export const MISSION_01 = Object.freeze({
       detail: '占领监控阵列、无人机坞与城市广播。',
     },
     constraint: {
-      code: 'WINDOW',
-      title: '十二回合内完成',
-      detail: '城市封锁窗口关闭后，灰烬阵线将转入地下。',
+      code: 'OPEN CLOCK',
+      title: '无行动时限',
+      detail: '指挥部已取消封锁倒计时，按战术节奏肃清北岸。',
     },
   },
   dialogue: [
@@ -412,7 +411,7 @@ export const MISSION_01 = Object.freeze({
       side: 'system',
       code: '19:42:07',
       portrait: './assets/portraits/overwatch.svg',
-      text: '新港市北岸中枢。灰烬阵线同时袭击了三处城市节点。四支小队从地铁北口进入，城市封锁将在十二回合后合拢。',
+      text: '新港市北岸中枢。灰烬阵线同时袭击了三处城市节点。四支小队从地铁北口进入，封锁倒计时已解除，行动不再受回合限制。',
     },
     {
       speaker: '凯恩',

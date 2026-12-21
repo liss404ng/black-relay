@@ -105,49 +105,31 @@
 
       <main class="workspace">
         <div class="panel left-stack">
-        <aside class="brief-panel" aria-label="任务简报">
-          <div class="panel-head">
+        <button class="brief-launch" id="brief-launch" type="button" aria-haspopup="dialog" aria-controls="brief-overlay">
+          <span class="brief-launch-icon" data-icon="relay" aria-hidden="true"></span>
+          <span class="brief-launch-copy">
+            <span class="brief-launch-kicker">MISSION BRIEF <em>// 任务简报</em></span>
+            <strong id="brief-launch-title">黑中继</strong>
+            <span class="brief-launch-code" id="brief-launch-code">OP-051 // COLD VEIL</span>
+          </span>
+          <span class="brief-launch-cta">展开 <b>↗</b></span>
+        </button>
+
+        <section class="squad-panel" id="selection-block" aria-label="小队档案">
+          <div class="panel-head squad-panel-head">
             <div>
-              <span class="panel-kicker">MISSION BRIEF</span>
-              <h2>任务简报</h2>
+              <span class="panel-kicker" id="selection-kicker">SELECTED SQUAD</span>
+              <h2 id="selection-cn">小队档案</h2>
             </div>
-            <span class="panel-corner">01</span>
+            <span class="panel-corner">03</span>
           </div>
-          <div class="panel-scroll">
-            <section class="brief-card">
-              <div class="brief-code" id="brief-code">OP-044 // COLD VEIL</div>
-              <h3 id="brief-title">黑中继</h3>
-              <p class="brief-en" id="brief-en">BLACK RELAY · KHEPRI-9</p>
-              <div class="brief-copy" id="brief-copy"></div>
-              <div class="brief-grid">
-                <div><span>WINDOW</span><strong id="brief-window">10 TURNS</strong></div>
-                <div><span>THREAT</span><strong class="amber" id="brief-threat">BROOD</strong></div>
-              </div>
-            </section>
-
-            <section class="panel-block">
-              <div class="block-head">
-                <span>OBJECTIVES</span><span class="block-cn">任务目标</span>
-              </div>
-              <ul class="objective-list" id="objectives-list"></ul>
-            </section>
-
-            <section class="panel-block">
-              <div class="block-head">
-                <span>HOSTILE INTEL</span><span class="block-cn">敌方情报</span>
-              </div>
-              <div class="threat-card" id="threat-card"></div>
-            </section>
-
-            <section class="panel-block">
-              <div class="block-head">
-              <span>COALITION</span><span class="block-cn">参战序列</span>
-              </div>
-              <div class="faction-strip" id="faction-strip"></div>
-            </section>
+          <div class="panel-scroll dossier-scroll" id="selection-detail">
+            <div class="empty-state">
+              <span class="empty-glyph" data-icon="squad"></span>
+              <p>点击地图上的小队，或使用下方编队卡选取。</p>
+            </div>
           </div>
-
-        </aside>
+        </section>
 
         <section class="roster-dock" aria-label="人类小队">
           <div class="block-head">
@@ -230,18 +212,6 @@
             <div class="device-list" id="device-list"></div>
           </section>
           <div class="panel-scroll">
-            <section class="panel-block selection-block" id="selection-block">
-              <div class="block-head">
-                <span id="selection-kicker">SELECTED SQUAD</span><span class="block-cn" id="selection-cn">小队档案</span>
-              </div>
-              <div id="selection-detail">
-                <div class="empty-state">
-                  <span class="empty-glyph" data-icon="squad"></span>
-                  <p>点击地图上的小队，或使用左侧编队列表选取。</p>
-                </div>
-              </div>
-            </section>
-
             <section class="panel-block">
               <div class="block-head">
                 <span>FIRE CONTROL</span><span class="block-cn">交火数据</span>
@@ -292,6 +262,59 @@
       </footer>
     </div>
 
+    <div class="overlay brief-overlay" id="brief-overlay" hidden>
+      <div class="brief-modal" role="dialog" aria-modal="true" aria-labelledby="brief-modal-title">
+        <header class="brief-modal-head">
+          <div>
+            <span class="panel-kicker">OPERATION DOSSIER // 01</span>
+            <h2 id="brief-modal-title">作战简报</h2>
+          </div>
+          <button class="brief-close" id="btn-close-brief" type="button" aria-label="关闭作战简报">
+            <span data-icon="cancel" aria-hidden="true"></span>
+          </button>
+        </header>
+        <div class="brief-modal-scroll">
+          <section class="brief-card brief-card-wide">
+            <div class="brief-code" id="brief-code">OP-051 // COLD VEIL</div>
+            <h3 id="brief-title">黑中继</h3>
+            <p class="brief-en" id="brief-en">BLACK RELAY · KHEPRI-9</p>
+            <div class="brief-copy" id="brief-copy"></div>
+            <div class="brief-grid">
+              <div><span>WINDOW</span><strong id="brief-window">OPEN CLOCK</strong></div>
+              <div><span>THREAT</span><strong class="amber" id="brief-threat">ASH FRONT</strong></div>
+            </div>
+          </section>
+
+          <div class="brief-modal-columns">
+            <section class="panel-block">
+              <div class="block-head">
+                <span>OBJECTIVES</span><span class="block-cn">任务目标</span>
+              </div>
+              <ul class="objective-list" id="objectives-list"></ul>
+            </section>
+
+            <section class="panel-block">
+              <div class="block-head">
+                <span>HOSTILE INTEL</span><span class="block-cn">敌方情报</span>
+              </div>
+              <div class="threat-card" id="threat-card"></div>
+            </section>
+          </div>
+
+          <section class="panel-block">
+            <div class="block-head">
+              <span>COALITION</span><span class="block-cn">参战序列</span>
+            </div>
+            <div class="faction-strip" id="faction-strip"></div>
+          </section>
+        </div>
+        <footer class="brief-modal-foot">
+          <span>点击空白处关闭</span>
+          <span>ESC // CLOSE DOSSIER</span>
+        </footer>
+      </div>
+    </div>
+
     <div class="overlay intro-overlay" id="intro-overlay">
       <div class="intro-panel">
         <div class="intro-topline">
@@ -312,7 +335,7 @@
             <div class="intro-objective">
               <span class="intro-objective-label">PRIMARY DIRECTIVE</span>
               <strong id="intro-objective">消灭全部敌方单位</strong>
-              <span id="intro-objective-sub">十二回合行动窗口 · 城市封锁倒计时</span>
+              <span id="intro-objective-sub">无行动时限 · 城市节点争夺</span>
             </div>
             <div class="intro-actions">
               <button class="primary-btn" id="btn-start" type="button">
@@ -333,7 +356,7 @@
             <div class="intro-warning">
               <span class="warning-mark">!</span>
               <p>
-                本次行动的全部指令不可撤销。灰烬阵线已控制三处城市节点；占领节点可获得战术优势。四支小队全部损失或回合耗尽即任务失败。
+                本次行动的全部指令不可撤销。灰烬阵线已控制三处城市节点；占领节点可获得战术优势。四支小队全部损失即任务失败。
               </p>
             </div>
             <div class="intro-stats">
@@ -430,7 +453,7 @@
               <dt><kbd>E</kbd></dt><dd>技能模式：火控标记、压制射击或定点狙杀。</dd>
               <dt><kbd>R</kbd></dt><dd>为选中单位换弹：消耗 1 AP，从备弹补满当前弹匣。</dd>
               <dt><kbd>左键</kbd></dt><dd>点击任意单位，在地图旁弹出单位速览；点击空白处或按 Esc 关闭。</dd>
-              <dt><kbd>右键</kbd></dt><dd>侦察任意单位，打开右侧完整敌我档案；不会改变当前选中或行动模式。</dd>
+              <dt><kbd>右键</kbd></dt><dd>侦察任意单位，在左侧打开完整敌我档案；不会改变当前选中或行动模式。</dd>
               <dt><kbd>SPACE</kbd></dt><dd>结束己方回合，敌军开始行动。</dd>
               <dt><kbd>ENTER</kbd></dt><dd>战前简报中继续下一条通讯；<kbd>ESC</kbd> 跳过简报。</dd>
               <dt><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd></dt><dd>快速选取阿尔法、布拉沃、查理、德尔塔小队。</dd>
@@ -452,7 +475,7 @@
               <li>据守消耗 1 AP 并结束激活，获得 +15 掩体直到下个玩家回合。</li>
               <li>掩体来自同格或相邻的废墟、路障、建筑与高架边缘。高架地形提供 +8 命中。</li>
               <li>与城市节点相邻时，可消耗 1 AP 占领。监控节点提供 +8 命中，无人机坞每回合标记暴露敌军，广播节点恢复全队士气。</li>
-              <li>十二回合内消灭全部灰烬阵线武装人员即为胜利；四支小队全部损失或回合耗尽则任务失败。</li>
+              <li>消灭全部灰烬阵线武装人员即为胜利；四支小队全部损失则任务失败，行动没有回合时限。</li>
             </ul>
           </section>
           <section>
@@ -465,7 +488,7 @@
             </div>
             <div class="help-note">
               <span class="panel-kicker">TACTICAL NOTE</span>
-              <p>左键点击单位先看悬浮速览，右键查看右侧完整档案。先由凯恩标记高价值目标，罗克压制前沿，再由哈罗点名清除；注意弹匣与士气，不要在崩溃边缘强行警戒。</p>
+              <p>左键点击单位先看悬浮速览，完整档案显示在左侧小队面板。先由凯恩标记高价值目标，罗克压制前沿，再由哈罗点名清除；注意弹匣与士气，不要在崩溃边缘强行警戒。</p>
             </div>
           </section>
         </div>

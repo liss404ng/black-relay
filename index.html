@@ -448,11 +448,12 @@
           <section>
             <h3>指令</h3>
             <dl class="key-list">
-              <dt><kbd>M</kbd></dt><dd>移动模式：点击高亮格移动。移动与攻击各耗 1 AP。</dd>
+              <dt><kbd>M</kbd></dt><dd>移动模式：点击高亮格移动；相邻金色屋顶标记可上楼，楼顶青色街格可下楼（各耗 1 AP，视作本回合移动）。</dd>
               <dt><kbd>F</kbd></dt><dd>攻击模式：点击射程内敌军开火。每单位每回合仅可开火一次。</dd>
               <dt><kbd>E</kbd></dt><dd>技能模式：火控标记、压制射击或定点狙杀。</dd>
               <dt><kbd>R</kbd></dt><dd>为选中单位换弹：消耗 1 AP，从备弹补满当前弹匣。</dd>
-              <dt><kbd>左键</kbd></dt><dd>点击任意单位，在地图旁弹出单位速览；点击空白处或按 Esc 关闭。</dd>
+              <dt><kbd>左键</kbd></dt><dd>单击小队卡片、头像或地图单位即可选中；再次单击不会弹出速览。</dd>
+              <dt><kbd>双击</kbd></dt><dd>双击地图单位、小队卡片或头像，在地图旁弹出单位速览；点击空白处或按 Esc 关闭。</dd>
               <dt><kbd>右键</kbd></dt><dd>侦察任意单位，在左侧打开完整敌我档案；不会改变当前选中或行动模式。</dd>
               <dt><kbd>SPACE</kbd></dt><dd>结束己方回合，敌军开始行动。</dd>
               <dt><kbd>ENTER</kbd></dt><dd>战前简报中继续下一条通讯；<kbd>ESC</kbd> 跳过简报。</dd>
@@ -473,6 +474,7 @@
               <li>护甲穿透会削减有效护甲；伤害至少造成 1 点。选中单位后可在档案中下达警戒射击或据守。</li>
               <li>警戒射击消耗 1 AP 并结束激活，敌军进入反应范围时立即开火，反应命中 −15。</li>
               <li>据守消耗 1 AP 并结束激活，获得 +15 掩体直到下个玩家回合。</li>
+              <li>屋顶通道：城市核心有 8 处金色梯口。上楼后主武器与技能射程 +2，并获得可叠加的屋顶掩体 +15（与据守叠加）；每支小队每回合只能上楼或下楼一次。楼梯口被占据时无法上楼，所有相邻街格被占据时无法下楼。楼顶单位需先下楼才能继续街面机动。</li>
               <li>掩体来自同格或相邻的废墟、路障、建筑与高架边缘。高架地形提供 +8 命中。</li>
               <li>与城市节点相邻时，可消耗 1 AP 占领。监控节点提供 +8 命中，无人机坞每回合标记暴露敌军，广播节点恢复全队士气。</li>
               <li>消灭全部灰烬阵线武装人员即为胜利；四支小队全部损失则任务失败，行动没有回合时限。</li>
@@ -488,7 +490,7 @@
             </div>
             <div class="help-note">
               <span class="panel-kicker">TACTICAL NOTE</span>
-              <p>左键点击单位先看悬浮速览，完整档案显示在左侧小队面板。先由凯恩标记高价值目标，罗克压制前沿，再由哈罗点名清除；注意弹匣与士气，不要在崩溃边缘强行警戒。</p>
+              <p>单击单位先选中并查看左侧档案，双击才弹出悬浮速览。先由凯恩标记高价值目标，罗克压制前沿，再由哈罗点名清除；注意弹匣与士气，不要在崩溃边缘强行警戒。</p>
             </div>
           </section>
         </div>
@@ -497,6 +499,7 @@
           <div class="help-footer-actions">
             <a class="help-link" href="./icons.html" target="_blank" rel="noopener">FIELD MARKS ↗</a>
             <a class="help-link" href="./roles.html" target="_blank" rel="noopener">ROLE MARKS ↗</a>
+            <a class="help-link" href="./weapons.html" target="_blank" rel="noopener">WEAPON MARKS ↗</a>
             <button class="ghost-btn" id="btn-help-done" type="button">返回战术链路</button>
           </div>
         </div>

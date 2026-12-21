@@ -48,6 +48,7 @@ const ASH_TYPES = {
     weapon: {
       name: 'AK-12 突击步枪',
       code: 'AK-12 // 5.45×39',
+      icon: 'ak-12',
       class: '突击步枪',
       range: 6,
       optimal: 4,
@@ -103,6 +104,7 @@ const ASH_TYPES = {
     weapon: {
       name: 'PKM 通用机枪',
       code: 'PKM // 7.62×54R',
+      icon: 'pkm',
       class: '通用机枪',
       range: 7,
       optimal: 5,
@@ -157,6 +159,7 @@ const ASH_TYPES = {
     weapon: {
       name: 'M870 霰弹枪',
       code: 'M870 // 12 GA',
+      icon: 'm870',
       class: '战斗霰弹枪',
       range: 3,
       optimal: 2,
@@ -211,6 +214,7 @@ const ASH_TYPES = {
     weapon: {
       name: 'SVD 精确步枪',
       code: 'SVD // 7.62×54R',
+      icon: 'svd',
       class: '精确步枪',
       range: 9,
       optimal: 7,
@@ -266,6 +270,7 @@ const ASH_TYPES = {
     weapon: {
       name: 'Vz.58 突击步枪',
       code: 'VZ.58 // 7.62×39',
+      icon: 'vz58',
       class: '突击步枪',
       range: 6,
       optimal: 4,

@@ -53,6 +53,7 @@ export function createUnit({
     side,
     x,
     y,
+    onRoof: false,
     hp: type.maxHp,
     maxHp: type.maxHp,
     armor: type.armor,

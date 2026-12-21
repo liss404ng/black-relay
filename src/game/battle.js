@@ -13,6 +13,7 @@ import {
   inBounds,
   keyOf,
   manhattan,
+  neighbors4,
   pathFrom,
   reachableCells,
 } from '../core/grid.js';
@@ -74,6 +75,8 @@ export class Battle {
       devicesCaptured: 0,
       droneMarks: 0,
       moraleRestores: 0,
+      roofClimbs: 0,
+      roofDescents: 0,
     };
     if (onEvent) this.listeners.push(onEvent);
     this._buildUnits();
@@ -258,6 +261,145 @@ export class Battle {
     return [...this.reachable(unit).values()].filter((node) => node.cost > 0);
   }
 
+  roofAccessAt(x, y) {
+    return this.tile(x, y)?.roofAccess ?? null;
+  }
+
+  isOnRoof(unit) {
+    return Boolean(unit?.alive && unit.onRoof && this.roofAccessAt(unit.x, unit.y));
+  }
+
+  roofRangeBonus(unit) {
+    return this.isOnRoof(unit) ? RULES.rooftopRangeBonus : 0;
+  }
+
+  rangeFor(unit) {
+    const base = unit?.weapon?.range ?? unit?.range ?? 0;
+    return base + this.roofRangeBonus(unit);
+  }
+
+  abilityRangeFor(unit) {
+    const ability = unit?.ability;
+    if (!ability) return 0;
+    return ability.range + this.roofRangeBonus(unit);
+  }
+
+  // Rooftop access is a one-tile strongpoint: climb from a street tile next to
+  // a stairwell, or step down from the roof to any free adjacent street tile.
+  roofMovesFor(unit) {
+    const empty = { ascend: [], descend: [] };
+    if (!unit?.alive) return empty;
+    if (this.isOnRoof(unit)) {
+      return {
+        ascend: [],
+        descend: neighbors4(unit.x, unit.y)
+          .filter((cell) => this.isPassableCell(cell.x, cell.y))
+          .map((cell) => ({
+            x: cell.x,
+            y: cell.y,
+            roof: this.roofAccessAt(unit.x, unit.y),
+          })),
+      };
+    }
+    if (unit.onRoof) return empty;
+    const ascend = [];
+    for (const cell of neighbors4(unit.x, unit.y)) {
+      const tile = this.tile(cell.x, cell.y);
+      if (!tile?.roofAccess) continue;
+      if (this.unitAt(cell.x, cell.y)) continue;
+      ascend.push({ x: cell.x, y: cell.y, roof: tile.roofAccess });
+    }
+    return { ascend, descend: [] };
+  }
+
+  roofKindAt(unit, x, y) {
+    if (!unit?.alive) return null;
+    const moves = this.roofMovesFor(unit);
+    if (moves.ascend.some((cell) => cell.x === x && cell.y === y)) return 'ascend';
+    if (moves.descend.some((cell) => cell.x === x && cell.y === y)) return 'descend';
+    return null;
+  }
+
+  roofCheck(unit, kind) {
+    if (kind !== 'ascend' && kind !== 'descend') return fail('INVALID_TARGET');
+    const guard = this._guardPlayerAction(unit);
+    if (guard) return guard;
+    if (unit.hasMoved) return fail('ALREADY_MOVED');
+    const moves = this.roofMovesFor(unit);
+    if (kind === 'ascend') {
+      if (this.isOnRoof(unit)) return fail('ALREADY_ON_ROOF');
+      if (!moves.ascend.length) {
+        const hasAccess = neighbors4(unit.x, unit.y).some((cell) =>
+          this.roofAccessAt(cell.x, cell.y),
+        );
+        return fail(hasAccess ? 'ROOF_OCCUPIED' : 'NO_ROOF_ACCESS');
+      }
+      return ok({ moves: moves.ascend });
+    }
+    if (!this.isOnRoof(unit)) return fail('NOT_ON_ROOF');
+    if (!moves.descend.length) return fail('NO_DESCENT');
+    return ok({ moves: moves.descend });
+  }
+
+  async climbRoof(unit, destination) {
+    const check = this.roofCheck(unit, 'ascend');
+    if (!check.ok) return check;
+    const dest = check.moves.find(
+      (cell) => cell.x === destination?.x && cell.y === destination?.y,
+    );
+    if (!dest) return fail('UNREACHABLE');
+    const from = { x: unit.x, y: unit.y };
+    unit.x = dest.x;
+    unit.y = dest.y;
+    unit.onRoof = true;
+    unit.ap = Math.max(0, unit.ap - 1);
+    unit.hasMoved = true;
+    this.stats.roofClimbs += 1;
+    await this._emit({
+      type: 'roof',
+      kind: 'ascend',
+      unit,
+      from,
+      path: [{ x: dest.x, y: dest.y }],
+      roof: dest.roof,
+    });
+    await this._say(
+      `${unitLabel(unit)} 登上 ${formatCell(dest)} ${dest.roof.code} ${dest.roof.name} // 射程 +${RULES.rooftopRangeBonus} · 屋顶掩体 +${RULES.rooftopCoverBonus}`,
+      'good',
+    );
+    return ok({ unit, from, destination: { ...dest } });
+  }
+
+  async descendRoof(unit, destination) {
+    const check = this.roofCheck(unit, 'descend');
+    if (!check.ok) return check;
+    const dest = check.moves.find(
+      (cell) => cell.x === destination?.x && cell.y === destination?.y,
+    );
+    if (!dest) return fail('UNREACHABLE');
+    const from = { x: unit.x, y: unit.y };
+    const roof = this.roofAccessAt(unit.x, unit.y);
+    unit.x = dest.x;
+    unit.y = dest.y;
+    unit.onRoof = false;
+    unit.ap = Math.max(0, unit.ap - 1);
+    unit.hasMoved = true;
+    this.stats.roofDescents += 1;
+    await this._emit({
+      type: 'roof',
+      kind: 'descend',
+      unit,
+      from,
+      path: [{ x: dest.x, y: dest.y }],
+      roof,
+    });
+    await this._say(
+      `${unitLabel(unit)} 沿 ${roof.code} ${roof.name} 下楼至 ${formatCell(dest)}`,
+      'info',
+    );
+    return ok({ unit, from, destination: { x: dest.x, y: dest.y } });
+  }
+
   packBonusFor(attacker, target) {
     if (!attacker.pack) return 0;
     const allies =
@@ -303,7 +445,7 @@ export class Battle {
       ammo: ammoSpec,
       ammoType: ammoKey,
       rounds,
-      range: weapon.range,
+      range: weapon.range + (this.isOnRoof(unit) ? RULES.rooftopRangeBonus : 0),
       optimal: weapon.optimal ?? weapon.range,
       damage:
         weapon.damage + (mode?.damage ?? 0) + (ammoSpec?.damage ?? 0),
@@ -596,7 +738,7 @@ export class Battle {
     if (unit.morale != null && moraleState(unit.morale) === 'pinned') {
       return fail('MORALE_PINNED');
     }
-    if (unit.range <= 1) return fail('NO_RANGED_WEAPON');
+    if (this.rangeFor(unit) <= 1) return fail('NO_RANGED_WEAPON');
     if (!this.hasAmmoFor(unit, 1)) return fail('NO_AMMO');
     const guard = this._guardPlayerAction(unit);
     if (guard) return guard;
@@ -652,7 +794,7 @@ export class Battle {
         unit.alive &&
         unit.overwatch &&
         unit.suppressed <= 0 &&
-        unit.range > 1,
+        this.rangeFor(unit) > 1,
     );
 
     for (const watcher of watchers) {
@@ -879,24 +1021,25 @@ export class Battle {
   abilityTargets(unit) {
     if (!unit?.ability) return { kind: null, units: [], cells: [] };
     const ability = unit.ability;
+    const range = this.abilityRangeFor(unit);
     if (ability.target === 'enemy') {
       const units = this.getHostiles().filter(
         (target) =>
           target.alive &&
-          manhattan(unit, target) <= ability.range &&
+          manhattan(unit, target) <= range &&
           hasLineOfSight(this.level, unit, target),
       );
       return { kind: 'enemy', units, cells: [] };
     }
     if (ability.target === 'ally') {
       const units = this.getPlayerUnits().filter(
-        (target) => target.alive && manhattan(unit, target) <= ability.range,
+        (target) => target.alive && manhattan(unit, target) <= range,
       );
       return { kind: 'ally', units, cells: [] };
     }
     const cells = cellsInRange(
       unit,
-      ability.range,
+      range,
       this.level.map.width,
       this.level.map.height,
     ).filter((cell) => this.isPassableCell(cell.x, cell.y));
@@ -910,6 +1053,7 @@ export class Battle {
     if (unit.ap < 1) return fail('NO_AP');
     if (unit.cooldown > 0) return fail('ABILITY_COOLDOWN');
     const ability = unit.ability;
+    const range = this.abilityRangeFor(unit);
     if (ability.ammoCost) {
       const slot = this.currentAmmo(unit);
       if (!slot || slot.mag < ability.ammoCost) return fail('NO_AMMO');
@@ -917,7 +1061,7 @@ export class Battle {
 
     if (ability.target === 'tile') {
       if (!target) return fail('INVALID_TARGET');
-      if (manhattan(unit, target) > ability.range) return fail('OUT_OF_RANGE');
+      if (manhattan(unit, target) > range) return fail('OUT_OF_RANGE');
       if (!this.isPassableCell(target.x, target.y)) return fail('OCCUPIED');
       return ok();
     }
@@ -929,7 +1073,7 @@ export class Battle {
     if (ability.target === 'ally' && target.side !== unit.side) {
       return fail('INVALID_TARGET');
     }
-    if (manhattan(unit, target) > ability.range) return fail('OUT_OF_RANGE');
+    if (manhattan(unit, target) > range) return fail('OUT_OF_RANGE');
     if (
       ability.target === 'enemy' &&
       !hasLineOfSight(this.level, unit, target)
@@ -1356,7 +1500,7 @@ export class Battle {
       (target) =>
         target.overwatch &&
         target.suppressed <= 0 &&
-        manhattan(node, target) <= target.range &&
+        manhattan(node, target) <= this.rangeFor(target) &&
         hasLineOfSight(this.level, node, target),
     ).length;
   }

@@ -90,6 +90,8 @@ export class IsometricRenderer {
     this._framed = false;
     this.highlight = {
       move: [],
+      climb: [],
+      descend: [],
       attack: [],
       ability: [],
       path: [],
@@ -130,12 +132,14 @@ export class IsometricRenderer {
   }
 
   setHighlights(patch) {
-    this.highlight = { ...this.highlight, ...patch };
+    this.highlight = { ...this.highlight, climb: [], descend: [], ...patch };
   }
 
   clearHighlights() {
     this.highlight = {
       move: [],
+      climb: [],
+      descend: [],
       attack: [],
       ability: [],
       path: [],
@@ -422,6 +426,7 @@ export class IsometricRenderer {
     this.drawTiles(ctx);
     this.drawMapLabels(ctx);
     this.drawHighlights(ctx, now);
+    this.drawRoofMarkers(ctx, now);
     this.drawDrawables(ctx, now);
     this.drawAttackPreview(ctx);
     this.effects.draw(ctx, now);
@@ -1494,6 +1499,32 @@ export class IsometricRenderer {
       ctx.lineWidth = 0.8;
       ctx.stroke();
     }
+    for (const cell of h.climb ?? []) {
+      const center = this.cellScreen(cell);
+      const pulse = 0.5 + Math.sin(now * 0.007) * 0.5;
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 210, 125, ${0.15 + pulse * 0.06})`;
+      diamondPath(ctx, center.x, center.y, hw, hh);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255, 210, 125, ${0.62 + pulse * 0.3})`;
+      ctx.lineWidth = 1.35;
+      ctx.setLineDash([5 * this.zoom, 3 * this.zoom]);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const cell of h.descend ?? []) {
+      const center = this.cellScreen(cell);
+      const pulse = 0.5 + Math.sin(now * 0.007) * 0.5;
+      ctx.save();
+      ctx.fillStyle = `rgba(125, 233, 255, ${0.13 + pulse * 0.05})`;
+      diamondPath(ctx, center.x, center.y, hw, hh);
+      ctx.fill();
+      ctx.strokeStyle = `rgba(125, 233, 255, ${0.6 + pulse * 0.28})`;
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4 * this.zoom, 3 * this.zoom]);
+      ctx.stroke();
+      ctx.restore();
+    }
     for (const cell of h.ability ?? []) {
       const center = this.cellScreen(cell);
       ctx.fillStyle = 'rgba(255, 210, 125, 0.08)';
@@ -1534,6 +1565,58 @@ export class IsometricRenderer {
       ctx.setLineDash([3, 3]);
       diamondPath(ctx, center.x, center.y, hw * 1.015, hh * 1.015);
       ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  drawRoofMarkers(ctx, now) {
+    const hw = (TW / 2) * this.zoom;
+    const hh = (TH / 2) * this.zoom;
+    const h = this.highlight;
+    const activeCells = [...(h.climb ?? []), ...(h.descend ?? [])];
+    for (const tile of this.level.map.tiles.flat()) {
+      const access = tile.roofAccess;
+      if (!access) continue;
+      const center = this.tileScreen(tile.x, tile.y);
+      const pulse = 0.5 + Math.sin(now * 0.003 + tile.x * 0.7 + tile.y) * 0.5;
+      const active = activeCells.some(
+        (cell) => cell.x === tile.x && cell.y === tile.y,
+      );
+      ctx.save();
+      ctx.translate(center.x, center.y);
+      // A small roof hatch: diamond frame with ladder rungs.
+      const frameW = hw * 0.36;
+      const frameH = hh * 0.36;
+      ctx.beginPath();
+      ctx.moveTo(0, -frameH);
+      ctx.lineTo(frameW, 0);
+      ctx.lineTo(0, frameH);
+      ctx.lineTo(-frameW, 0);
+      ctx.closePath();
+      ctx.fillStyle = active ? 'rgba(30, 22, 8, 0.88)' : 'rgba(7, 15, 12, 0.8)';
+      ctx.fill();
+      ctx.strokeStyle = active
+        ? 'rgba(255, 220, 150, 0.98)'
+        : `rgba(255, 210, 125, ${0.62 + pulse * 0.24})`;
+      ctx.lineWidth = active ? 1.5 : 1.05;
+      ctx.stroke();
+      ctx.strokeStyle = active
+        ? 'rgba(255, 225, 160, 0.95)'
+        : 'rgba(255, 210, 125, 0.72)';
+      ctx.lineWidth = 0.9;
+      for (const row of [-0.45, 0, 0.45]) {
+        const y = frameH * row;
+        const half = frameW * (1 - Math.abs(row)) * 0.62;
+        ctx.beginPath();
+        ctx.moveTo(-half, y);
+        ctx.lineTo(half, y);
+        ctx.stroke();
+      }
+      ctx.font = `600 ${Math.max(9, 9.5 * this.zoom)}px "Share Tech Mono", Consolas, monospace`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = active ? '#ffe4ad' : 'rgba(255, 220, 154, 0.92)';
+      ctx.fillText(access.code, hw * 0.43, -hh * 0.36);
       ctx.restore();
     }
   }

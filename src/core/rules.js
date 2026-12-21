@@ -15,6 +15,8 @@ export const RULES = Object.freeze({
   rangePenaltyCap: 12,
   suppressedAccuracy: 15,
   braceCover: 15,
+  rooftopRangeBonus: 2,
+  rooftopCoverBonus: 15,
   overwatchAccuracy: 15,
   suppressionDuration: 2,
   moraleMax: 100,
@@ -133,8 +135,12 @@ export function attackProfile({
   const inRange = !includeRange || distance <= attacker.range;
   const los = hasLineOfSight(level, from, defender);
   const terrainCover = coverAt(level, defender.x, defender.y);
+  const rooftopCover =
+    defender.onRoof && tileAt(level, defender.x, defender.y)?.roofAccess
+      ? RULES.rooftopCoverBonus
+      : 0;
   const braceCover = defender.braced ? RULES.braceCover : 0;
-  const cover = terrainCover + braceCover;
+  const cover = terrainCover + rooftopCover + braceCover;
   const attackerElevation = elevationAt(level, from.x, from.y);
   const defenderElevation = elevationAt(level, defender.x, defender.y);
   const elevationDelta = attackerElevation - defenderElevation;
@@ -180,6 +186,7 @@ export function attackProfile({
     los,
     cover,
     terrainCover,
+    rooftopCover,
     braceCover,
     elevationDelta,
     marked,
@@ -247,6 +254,16 @@ export function describeReason(reason) {
       return '该射击模式不可用';
     case 'NO_WEAPON':
       return '没有可用的武器系统';
+    case 'ALREADY_ON_ROOF':
+      return '已经在楼顶';
+    case 'NOT_ON_ROOF':
+      return '不在楼顶';
+    case 'NO_ROOF_ACCESS':
+      return '相邻没有可用的屋顶入口';
+    case 'ROOF_OCCUPIED':
+      return '屋顶入口已被占用';
+    case 'NO_DESCENT':
+      return '没有可用的下楼位置';
     case 'INVALID_TARGET':
       return '无效目标';
     default:

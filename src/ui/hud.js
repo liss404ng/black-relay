@@ -11,6 +11,7 @@ import {
   roleIcon,
   roleMeta,
 } from '../content/icons.js';
+import { weaponIconFor } from '../content/weapons.js';
 
 const esc = (value) =>
   String(value)
@@ -71,6 +72,7 @@ export class Hud {
     this.clockTimer = null;
     this.popoverUnitId = null;
     this.popoverAnchor = null;
+    this.lastRosterClick = null;
     this.story = null;
 
     this._cacheDom();
@@ -211,17 +213,33 @@ export class Hud {
     this.dom.btnSound.addEventListener('click', () => cb.onSoundToggle?.());
     this.dom.btnRestart.addEventListener('click', () => cb.onRestart?.());
 
-    this.dom.roster.addEventListener('click', (event) => {
-      const card = event.target.closest('.roster-card');
-      if (!card || card.disabled) return;
-      this.callbacks.onSelectUnit?.(card.dataset.unitId);
-    });
-
-    this.dom.teamAvatarStrip.addEventListener('click', (event) => {
-      const button = event.target.closest('.team-avatar');
-      if (!button || button.disabled) return;
-      this.callbacks.onSelectUnit?.(button.dataset.unitId);
-    });
+    // Roster cards and team avatars are re-rendered after every selection, so a
+    // native `dblclick` would target the container instead of the new card.
+    // Detect the second click ourselves from the stable unit id instead.
+    const handleRosterClick = (event, selector) => {
+      const target = event.target.closest(selector);
+      if (!target || target.disabled) return;
+      const unitId = target.dataset.unitId;
+      const now = window.performance.now();
+      const last = this.lastRosterClick;
+      const isDouble = Boolean(
+        last && last.unitId === unitId && now - last.time <= 360,
+      );
+      this.lastRosterClick = isDouble ? null : { unitId, time: now };
+      this.callbacks.onSelectUnit?.(unitId);
+      if (!isDouble) return;
+      const rect = target.getBoundingClientRect();
+      this.callbacks.onShowPopover?.(unitId, {
+        x: rect.right,
+        y: rect.top + rect.height / 2,
+      });
+    };
+    this.dom.roster.addEventListener('click', (event) =>
+      handleRosterClick(event, '.roster-card'),
+    );
+    this.dom.teamAvatarStrip.addEventListener('click', (event) =>
+      handleRosterClick(event, '.team-avatar'),
+    );
 
     this.dom.selectionDetail.addEventListener('click', (event) => {
       const button = event.target.closest('[data-action]');
@@ -229,6 +247,8 @@ export class Hud {
       if (button.dataset.action === 'ability') this.callbacks.onMode?.('ability');
       if (button.dataset.action === 'overwatch') this.callbacks.onOverwatch?.();
       if (button.dataset.action === 'brace') this.callbacks.onBrace?.();
+      if (button.dataset.action === 'ascend') this.callbacks.onAscend?.();
+      if (button.dataset.action === 'descend') this.callbacks.onDescend?.();
       if (button.dataset.action === 'reload') this.callbacks.onReload?.();
       if (button.dataset.action === 'fire-mode') {
         this.callbacks.onLoadout?.('mode', button.dataset.mode);
@@ -262,6 +282,8 @@ export class Hud {
       if (command === 'reload') this.callbacks.onReload?.();
       if (command === 'overwatch') this.callbacks.onOverwatch?.();
       if (command === 'brace') this.callbacks.onBrace?.();
+      if (command === 'ascend') this.callbacks.onAscend?.();
+      if (command === 'descend') this.callbacks.onDescend?.();
     });
 
     this.dom.unitPopover.addEventListener('click', (event) => {
@@ -530,7 +552,7 @@ export class Hud {
     this.dom.mapHint.textContent =
       phase === 'enemy'
         ? '敌军行动中 · 遥测回传 · 拖拽平移'
-        : '拖拽平移 · 滚轮缩放 · 点击单位下达指令';
+        : '拖拽平移 · 滚轮缩放 · 单击选择单位 · 双击查看速览';
     if (this.popoverUnitId) {
       const live = battle.getUnitById(this.popoverUnitId);
       if (!live?.alive) {
@@ -559,9 +581,12 @@ export class Hud {
     if (!selected) return '选择一支人类小队开始行动。';
     if (selected.ap <= 0) return '该单位本回合行动点已耗尽，可选择其他单位。';
     if (this.mode === 'move') {
-      return selected.hasMoved
-        ? '该单位本回合已移动。切换攻击或技能模式。'
-        : '移动模式：点击高亮格移动，消耗 1 AP。';
+      if (selected.hasMoved) return '该单位本回合已移动。切换攻击或技能模式。';
+      const roofMoves = this.battle?.roofMovesFor?.(selected);
+      if (roofMoves && (roofMoves.ascend.length || roofMoves.descend.length)) {
+        return '移动模式：点击街格移动，或点击金色屋顶格上楼 / 青色街格下楼（各 1 AP）。';
+      }
+      return '移动模式：点击高亮格移动，消耗 1 AP。';
     }
     if (this.mode === 'attack') {
       return selected.hasAttacked
@@ -645,6 +670,7 @@ export class Hud {
           style="--unit-accent:${unit.faction?.color ?? 'var(--phosphor)'}"
           data-unit-id="${unit.id}"
           aria-label="查看 ${esc(unit.tag)} ${esc(unitLabel(unit))} 的头像与档案"
+          aria-description="单击选择，双击查看速览"
           aria-pressed="${unit.id === selectedId ? 'true' : 'false'}"
           title="${esc(unit.tag)} · ${esc(unitLabel(unit))}"
           ${!unit.alive ? 'disabled' : ''}>
@@ -710,6 +736,11 @@ export class Hud {
     const canReload = battle?.canReload
       ? battle.canReload(unit)
       : { ok: false, reason: 'NOT_YOUR_TURN' };
+    const onRoof = battle?.isOnRoof ? battle.isOnRoof(unit) : Boolean(unit.onRoof);
+    const roofCheck =
+      battle?.roofCheck && !blocked
+        ? battle.roofCheck(unit, onRoof ? 'descend' : 'ascend')
+        : { ok: false, reason: 'NOT_YOUR_TURN' };
     const reasonFor = (check, fallback) =>
       check.ok ? '' : battle?.describeFailure?.(check.reason) ?? fallback;
     const button = (command, label, check, fallback) => `
@@ -727,13 +758,22 @@ export class Hud {
         <span class="rail-ap">AP <b>${unit.ap}</b>/${unit.maxAp}</span>
       </div>
       <div class="rail-weapon">
-        <span class="rail-weapon-name" title="${esc(weapon?.name ?? '无武器')}">${esc(weapon?.name ?? '无武器')}</span>
+        <span class="rail-weapon-id">
+          <span class="rail-weapon-mark" aria-hidden="true">${weaponIconFor(weapon, 'weapon-icon--rail')}</span>
+          <span class="rail-weapon-name" title="${esc(weapon?.name ?? '无武器')}">${esc(weapon?.name ?? '无武器')}</span>
+        </span>
         <span class="rail-ammo"><b>${ammoCount}</b><small>${esc(ammoLabel)} · ${esc(mode?.label ?? '单发')}</small></span>
       </div>
       <div class="rail-actions">
         ${button('reload', '换弹', canReload, '当前无法换弹')}
         ${button('overwatch', '警戒', canOverwatch, '当前无法警戒')}
         ${button('brace', '据守', canBrace, '当前无法据守')}
+        ${button(
+          onRoof ? 'descend' : 'ascend',
+          onRoof ? '下楼' : '上楼',
+          roofCheck,
+          onRoof ? '当前无法下楼' : '当前无法上楼',
+        )}
       </div>`;
   }
 
@@ -821,6 +861,26 @@ export class Hud {
       ? battle.canReload(shown)
       : { ok: false, reason: 'NOT_YOUR_TURN' };
     const commandBlocked = !battle || battle.phase !== 'player' || state.busy;
+    const onRoof = battle?.isOnRoof ? battle.isOnRoof(shown) : Boolean(shown.onRoof);
+    const ascendCheck =
+      isSelected && battle?.roofCheck
+        ? battle.roofCheck(shown, 'ascend')
+        : { ok: false, reason: 'NOT_YOUR_TURN' };
+    const descendCheck =
+      isSelected && battle?.roofCheck
+        ? battle.roofCheck(shown, 'descend')
+        : { ok: false, reason: 'NOT_YOUR_TURN' };
+    const ascendTitle = ascendCheck.ok
+      ? '消耗 1 AP 登上相邻屋顶：射程 +2，屋顶掩体 +15'
+      : battle?.describeFailure?.(ascendCheck.reason) ?? '当前不可上楼';
+    const descendTitle = descendCheck.ok
+      ? '消耗 1 AP 下到相邻空街格（本回合不再移动）'
+      : battle?.describeFailure?.(descendCheck.reason) ?? '当前不可下楼';
+    const effectiveRange = battle?.rangeFor
+      ? onRoof
+        ? battle.rangeFor(shown)
+        : shown.range ?? weapon?.range ?? 0
+      : weapon?.range ?? shown.range;
     const overwatchTitle = overwatchCheck.ok
       ? '结束本回合行动，敌军移动时触发反应射击'
       : battle?.describeFailure?.(overwatchCheck.reason) ?? '当前不可用';
@@ -845,6 +905,13 @@ export class Hud {
     }
     if (shown.overwatch) statusChips.push('<span class="chip good">OVERWATCH</span>');
     if (shown.braced) statusChips.push('<span class="chip good">BRACED +15 COVER</span>');
+    if (onRoof) {
+      const roof = battle?.roofAccessAt?.(shown.x, shown.y);
+      statusChips.push(
+        `<span class="chip good">ROOF ${esc(roof?.code ?? '')} · RANGE +2</span>`,
+      );
+      statusChips.push('<span class="chip good">ROOF COVER +15</span>');
+    }
     if (shown.objective) statusChips.push('<span class="chip bad">OBJECTIVE</span>');
     if (shown.immobile) statusChips.push('<span class="chip">IMMOBILE</span>');
     if (shown.hasMoved) statusChips.push('<span class="chip">已移动</span>');
@@ -983,6 +1050,15 @@ export class Hud {
             <button class="order-btn" type="button" data-action="brace" ${
               braceCheck.ok && !commandBlocked ? '' : 'disabled'
             } title="${esc(braceTitle)}"><span>据守</span><small>1 AP · COVER +15</small></button>
+            ${
+              onRoof
+                ? `<button class="order-btn roof-btn" type="button" data-action="descend" ${
+                    descendCheck.ok && !commandBlocked ? '' : 'disabled'
+                  } title="${esc(descendTitle)}"><span>下楼</span><small>1 AP · 移至相邻街格</small></button>`
+                : `<button class="order-btn roof-btn" type="button" data-action="ascend" ${
+                    ascendCheck.ok && !commandBlocked ? '' : 'disabled'
+                  } title="${esc(ascendTitle)}"><span>上楼</span><small>1 AP · 射程 +2 · 掩体 +15</small></button>`
+            }
           </div>`
         : '<p class="inspect-note">侦察档案。选择该单位后可下达行动指令。</p>'
       : '';
@@ -1011,7 +1087,7 @@ export class Hud {
           <div class="detail-ap">${
             isPlayerUnit
               ? `AP<b>${shown.ap}</b>/${shown.maxAp}<em>MAG ${ammoSlot?.mag ?? 0}/${magSize}</em>`
-              : `RNG<b>${shown.range}</b>`
+              : `RNG<b>${effectiveRange}</b>`
           }</div>
         </div>
         <div class="detail-vitals">
@@ -1038,7 +1114,7 @@ export class Hud {
           <div><span>ARMOR</span><b>${shown.armor}</b></div>
           <div><span>EVASION</span><b>${shown.evasion}</b></div>
           <div><span>ACCURACY</span><b>${effectiveAccuracy}</b></div>
-          <div><span>RANGE</span><b>${weapon?.range ?? shown.range}</b></div>
+          <div><span>RANGE</span><b>${effectiveRange}</b></div>
           <div><span>OPTIMAL</span><b>${weapon?.optimal ?? shown.optimal ?? shown.range}</b></div>
           <div><span>MOVE</span><b>${shown.move}</b></div>
         </div>
@@ -1047,11 +1123,16 @@ export class Hud {
             <span>主武器 // FIRE PROFILE</span>
             <b>${esc(weapon?.code ?? 'BIOFORM')}</b>
           </div>
-          <div class="weapon-name">${esc(weapon?.name ?? '生物武器')}</div>
-          <div class="weapon-subline">
-            <span>${esc(weaponClass)}</span>
-            <span>${esc(modeLabel)}</span>
-            <span>${esc(ammoName)}</span>
+          <div class="weapon-lockup">
+            <span class="weapon-mark" aria-hidden="true">${weaponIconFor(weapon, 'weapon-icon--card')}</span>
+            <div class="weapon-identity">
+              <div class="weapon-name">${esc(weapon?.name ?? '生物武器')}</div>
+              <div class="weapon-subline">
+                <span>${esc(weaponClass)}</span>
+                <span>${esc(modeLabel)}</span>
+                <span>${esc(ammoName)}</span>
+              </div>
+            </div>
           </div>
           <div class="weapon-line">
             <span>DMG <b>${effectiveDamage}</b></span>
@@ -1238,7 +1319,7 @@ export class Hud {
           }
         </div>
         <div class="snapshot-facts">
-          <div class="snapshot-weapon"><span>WEAPON // 武器</span><b title="${esc(weaponName)}">${esc(weaponName)}</b><small>${esc(modeName)}</small></div>
+          <div class="snapshot-weapon"><span>WEAPON // 武器</span><b title="${esc(weaponName)}">${weaponIconFor(weapon, 'weapon-icon--snapshot')}${esc(weaponName)}</b><small>${esc(modeName)}</small></div>
           ${
             isPlayer
               ? `<div><span>MAG // 弹匣</span><b>${ammoSlot?.mag ?? 0}<i>/${weapon?.magSize ?? 0}</i></b><small>${esc(ammoName)}</small></div>`
@@ -1252,7 +1333,7 @@ export class Hud {
         <div class="snapshot-status">${chips.join('')}</div>
         <p class="snapshot-note">${esc(note)}</p>
         <div class="snapshot-foot">
-          <span>单击单位刷新 · 空白处 / Esc 关闭</span>
+          <span>双击单位查看速览 · 空白处 / Esc 关闭</span>
           <span class="snapshot-selected">${battle?.phase === 'player' ? 'LIVE TELEMETRY' : 'LINK STANDBY'}</span>
         </div>
       </div>`;

@@ -1872,7 +1872,7 @@ kbd,
 
 .tactical-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   margin-top: 6px;
 }
@@ -1911,6 +1911,15 @@ kbd,
 .order-btn:disabled {
   opacity: 0.32;
   cursor: not-allowed;
+}
+
+.order-btn.roof-btn:not(:disabled) {
+  border-color: rgba(255, 210, 125, 0.48);
+  background: rgba(255, 210, 125, 0.07);
+}
+
+.order-btn.roof-btn span {
+  color: #ffd27d;
 }
 
 .inspect-note {
@@ -5844,7 +5853,7 @@ body {
 
 .rail-actions {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
 }
 
@@ -7611,4 +7620,121 @@ body {
   .squad-panel .tactical-actions {
     display: none;
   }
+}
+
+/* Weapon marks ------------------------------------------------------
+   Two-tone silhouettes: `currentColor` carries the body, the single
+   `--weapon-accent` variable carries the highlight. Contexts below only
+   size the mark; the artwork itself lives in src/content/weaponArt*.js. */
+.weapon-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 96px;
+  height: 48px;
+  overflow: visible;
+  color: inherit;
+  vertical-align: middle;
+}
+
+.weapon-lockup {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-top: 4px;
+}
+
+.weapon-mark {
+  position: relative;
+  display: flex;
+  flex: 0 0 88px;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 3px 5px 3px 7px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--unit-accent, var(--phosphor)) 26%, transparent);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--unit-accent, var(--phosphor)) 8%, transparent), transparent 62%),
+    rgba(0, 0, 0, 0.28);
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+  color: var(--text);
+}
+
+.weapon-mark::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--unit-accent, var(--phosphor));
+  opacity: 0.8;
+  content: "";
+}
+
+.weapon-mark .weapon-icon {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--weapon-accent) 30%, transparent));
+}
+
+.weapon-identity {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.weapon-identity .weapon-name {
+  margin-top: 0;
+}
+
+.rail-weapon {
+  align-items: center;
+}
+
+.rail-weapon-id {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rail-weapon-mark {
+  display: inline-flex;
+  flex: 0 0 42px;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 22px;
+  color: var(--text);
+}
+
+.rail-weapon-mark .weapon-icon {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--weapon-accent) 28%, transparent));
+}
+
+.rail-weapon-id .rail-weapon-name {
+  flex: 1 1 auto;
+}
+
+.snapshot-weapon .weapon-icon {
+  display: block;
+  width: 64px;
+  height: 32px;
+  margin: 0 0 2px;
+  color: var(--text);
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--weapon-accent) 28%, transparent));
+}
+
+.snapshot-weapon b {
+  display: block;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
 }

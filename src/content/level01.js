@@ -58,6 +58,7 @@ export const UNIT_TYPES = Object.freeze({
     weapon: {
       name: 'M4A1 卡宾枪',
       code: 'M4A1 // 5.56×45',
+      icon: 'm4a1',
       class: '突击步枪',
       range: 7,
       optimal: 4,
@@ -151,6 +152,7 @@ export const UNIT_TYPES = Object.freeze({
     weapon: {
       name: 'M249 轻机枪',
       code: 'M249 // 5.56×45',
+      icon: 'm249',
       class: '轻机枪',
       range: 7,
       optimal: 3,
@@ -246,6 +248,7 @@ export const UNIT_TYPES = Object.freeze({
     weapon: {
       name: 'M14 EBR 精确步枪',
       code: 'M14 EBR // 7.62×51',
+      icon: 'm14-ebr',
       class: '精确步枪',
       range: 10,
       optimal: 7,
@@ -331,6 +334,7 @@ export const UNIT_TYPES = Object.freeze({
     weapon: {
       name: 'M242 25mm 机炮',
       code: 'M242 // 25×137',
+      icon: 'm242',
       class: '轻装甲机炮',
       range: 9,
       optimal: 6,
@@ -425,6 +429,7 @@ export const UNIT_TYPES = Object.freeze({
     weapon: {
       name: '骨质裂爪',
       code: 'CHITIN CLAWS',
+      icon: 'bone-claws',
       type: 'claw',
       blurb: '四足着地的近身猎杀体。集群靠近时会同步围猎。',
     },
@@ -454,6 +459,7 @@ export const UNIT_TYPES = Object.freeze({
     weapon: {
       name: '孢酸喷管',
       code: 'SPORE SPIT',
+      icon: 'spore-siphon',
       type: 'acid',
       blurb: '高压酸囊。弹道呈抛物线，落点附近会留下腐蚀性孢子云。',
     },
@@ -484,6 +490,7 @@ export const UNIT_TYPES = Object.freeze({
     weapon: {
       name: '幼体尖牙',
       code: 'LARVAL TEETH',
+      icon: 'larval-fangs',
       type: 'claw',
       blurb: '刚刚破卵的猎杀体，数量比质量更值得信赖。',
     },
@@ -515,6 +522,7 @@ export const UNIT_TYPES = Object.freeze({
     weapon: {
       name: '深空广播阵列',
       code: 'DEEP-SPACE BEACON',
+      icon: 'deep-space-beacon',
       type: 'psionic',
       blurb: '向裂隙深处持续广播坐标。摧毁它，轨道净火才能锁定虫群。',
     },

@@ -194,6 +194,27 @@ export function buildCityCore({ seed = 51 } = {}) {
   surface.device(13, 9, 'drone_dock');
   surface.device(22, 15, 'broadcast');
 
+  // Rooftop strongpoints. A squad adjacent to a stairwell tile can spend its
+  // move (1 AP) to climb; from there it threatens a longer firing lane and
+  // gains a rooftop cover bonus. Keep these clear of the rooftop props above.
+  const roofAccess = [
+    { x: 3, y: 6, code: 'R1', name: '西岸消防梯' },
+    { x: 10, y: 7, code: 'R2', name: '公寓检修梯' },
+    { x: 15, y: 7, code: 'R3', name: '公民塔东梯' },
+    { x: 17, y: 7, code: 'R4', name: '中继站附楼梯' },
+    { x: 24, y: 7, code: 'R5', name: '东岸公寓梯' },
+    { x: 16, y: 11, code: 'R6', name: '南街写字楼梯井' },
+    { x: 10, y: 13, code: 'R7', name: '旧邮局南梯' },
+    { x: 25, y: 14, code: 'R8', name: '南岸观景梯' },
+  ];
+  for (const entry of roofAccess) {
+    const tile = surface.get(entry.x, entry.y);
+    if (!tile || tile.terrain !== 'building' || tile.prop) {
+      throw new Error(`Invalid rooftop access tile: ${entry.code} (${entry.x},${entry.y})`);
+    }
+    tile.roofAccess = { code: entry.code, name: entry.name };
+  }
+
   return {
     template: {
       id: 'city-core',

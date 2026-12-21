@@ -1,7 +1,7 @@
 import { MISSION_01 } from './content/mission01.js';
 import { Battle } from './game/battle.js';
 import { cellsInRange, keyOf, pathFrom } from './core/grid.js';
-import { describeReason, hasLineOfSight } from './core/rules.js';
+import { RULES, describeReason, hasLineOfSight } from './core/rules.js';
 import { IsometricRenderer } from './render/renderer.js';
 import { resolveWeaponFx, tracerLayout } from './render/weaponFx.js';
 import { AudioKit } from './audio/audio.js';
@@ -25,6 +25,7 @@ class BlackRelayApp {
       },
       onSelectUnit: (unitId) => this.selectUnit(unitId),
       onInspect: (unitId) => this.inspectUnit(unitId),
+      onShowPopover: (unitId, anchor) => this.showUnitPopover(unitId, anchor),
       onCapture: (deviceId) => {
         void this.performCapture(deviceId);
       },
@@ -35,6 +36,12 @@ class BlackRelayApp {
       },
       onBrace: () => {
         void this.performBrace();
+      },
+      onAscend: () => {
+        void this.performRoofMove('ascend');
+      },
+      onDescend: () => {
+        void this.performRoofMove('descend');
       },
       onReload: () => {
         void this.performReload();
@@ -77,6 +84,7 @@ class BlackRelayApp {
       lastY: 0,
       dragged: false,
     };
+    this.lastUnitClick = null;
 
     this._bindEvents();
     this._bindResize();
@@ -99,9 +107,12 @@ class BlackRelayApp {
       endTurn: () => this.endTurn(),
       select: (id) => this.selectUnit(id),
       inspect: (id) => this.inspectUnit(id),
+      popover: (id, anchor = null) => this.showUnitPopover(id, anchor),
       mode: (mode) => this.setMode(mode),
       overwatch: () => this.performOverwatch(),
       brace: () => this.performBrace(),
+      ascend: (x, y) => this.performRoofMove('ascend', x == null ? null : { x, y }),
+      descend: (x, y) => this.performRoofMove('descend', x == null ? null : { x, y }),
       reload: () => this.performReload(),
       loadout: (kind, value) => this.performLoadout(kind, value),
     };
@@ -185,6 +196,7 @@ class BlackRelayApp {
   onPointerDown(event) {
     if (event.button !== 0 || this._blockedByOverlay()) return;
     this.hud.hideUnitPopover();
+    this.hud.lastRosterClick = null;
     const point = this._localPoint(event);
     this.pointer = {
       active: true,
@@ -212,6 +224,7 @@ class BlackRelayApp {
       );
       if (!this.pointer.dragged && distance > 5) {
         this.pointer.dragged = true;
+        this.lastUnitClick = null;
         this.clearHover();
         this.canvas.style.cursor = 'grabbing';
       }
@@ -235,10 +248,16 @@ class BlackRelayApp {
     this.cancelPointer();
     this.hoverPoint = point;
     if (!wasDragged) {
-      this.handleMapClick(point.x, point.y, {
+      const anchor = {
         x: event.clientX,
         y: event.clientY,
-      });
+      };
+      const pick = this.renderer.pick(point.x, point.y);
+      const doubleClick = this._registerUnitClick(pick.unit, anchor);
+      const outcome = this.handleMapClick(point.x, point.y, anchor);
+      if (doubleClick && (outcome === 'select' || outcome === 'inspect')) {
+        this.showUnitPopover(pick.unit, anchor);
+      }
     } else {
       this.updateHoverAt(point.x, point.y, true);
     }
@@ -396,6 +415,40 @@ class BlackRelayApp {
     this.syncHighlights();
   }
 
+  /**
+   * Track two quick clicks on the same living unit. A single click only
+   * selects / inspects; the second click opens the observation snapshot.
+   */
+  _registerUnitClick(unit, anchor) {
+    if (!unit?.alive) {
+      this.lastUnitClick = null;
+      return false;
+    }
+    const now = window.performance.now();
+    const last = this.lastUnitClick;
+    const isDouble = Boolean(
+      last &&
+        last.unitId === unit.id &&
+        now - last.time <= 360 &&
+        Math.hypot(anchor.x - last.x, anchor.y - last.y) <= 10,
+    );
+    this.lastUnitClick = isDouble
+      ? null
+      : { unitId: unit.id, time: now, x: anchor.x, y: anchor.y };
+    return isDouble;
+  }
+
+  showUnitPopover(unitOrId, anchor = null) {
+    if (!this.battle || this.busy || this.battle.phase !== 'player') return false;
+    const unit =
+      typeof unitOrId === 'string'
+        ? this.battle.getUnitById(unitOrId)
+        : unitOrId;
+    if (!unit?.alive) return false;
+    this.hud.showUnitPopover(unit, this.battle, anchor);
+    return true;
+  }
+
   defaultMode(unit) {
     if (!unit || unit.ap <= 0) return 'move';
     if (!unit.hasMoved) return 'move';
@@ -472,7 +525,7 @@ class BlackRelayApp {
   handleMapClick(x, y, anchor = null) {
     if (!this.battle || this.busy) {
       if (this.busy) this.toast('指令执行中，请等待链路回传。', 'warn');
-      return;
+      return 'busy';
     }
     if (this.battle.phase !== 'player') {
       this.toast(
@@ -483,7 +536,7 @@ class BlackRelayApp {
             : '请先建立战术链路。',
         'warn',
       );
-      return;
+      return 'blocked';
     }
     const pick = this.renderer.pick(x, y);
     const selected = this.battle.getUnitById(this.selectedId);
@@ -493,60 +546,66 @@ class BlackRelayApp {
       const targetType = selected.ability.target;
       if (targetType === 'enemy' && this.battle.isEnemyUnit(unit) && unit.alive) {
         void this.performAbility(selected, unit);
-        return;
+        return 'command';
       }
       if (targetType === 'ally' && unit?.side === 'player' && unit.alive) {
         void this.performAbility(selected, unit);
-        return;
+        return 'command';
       }
       if (targetType === 'tile' && pick.cell) {
         void this.performAbility(selected, pick.cell);
-        return;
+        return 'command';
       }
     }
 
     if (unit?.side === 'player' && unit.alive) {
       this.selectUnit(unit.id);
-      this.hud.showUnitPopover(unit, this.battle, anchor);
-      return;
+      return 'select';
     }
 
     if (this.battle.isEnemyUnit(unit) && unit.alive && this.mode !== 'attack') {
       this.inspectUnit(unit.id);
-      this.hud.showUnitPopover(unit, this.battle, anchor);
-      return;
+      return 'inspect';
     }
 
     if (!selected?.alive) {
       this.flashHint('先选择一支人类小队，再下达指令。', 'bad');
-      return;
+      return 'none';
+    }
+
+    const roofKind = this.roofMoveAt(pick.cell);
+    if (roofKind) {
+      void this.performRoofMove(roofKind, pick.cell);
+      return 'command';
     }
 
     if (this.mode === 'attack') {
       if (this.battle.isEnemyUnit(unit) && unit.alive) {
         void this.performAttack(selected, unit);
+        return 'command';
       } else {
         this.flashHint('攻击模式：点击射程内的敌方单位。', 'warn');
       }
-      return;
+      return 'none';
     }
 
     if (this.mode === 'move') {
-      if (!pick.cell) return;
+      if (!pick.cell) return 'none';
       const nodes = this.battle.reachable(selected);
       const node = nodes.get(keyOf(pick.cell.x, pick.cell.y));
       if (!node || node.cost <= 0) {
         this.flashHint('该格不可达，或已被占据。', 'bad');
         this.audio.error();
-        return;
+        return 'none';
       }
       void this.performMove(selected, pick.cell);
-      return;
+      return 'command';
     }
 
     if (this.mode === 'ability') {
       this.flashHint('技能模式：选择一个有效目标。', 'warn');
     }
+    return 'none';
   }
 
   async performMove(unit, destination) {
@@ -670,6 +729,72 @@ class BlackRelayApp {
 
   async performBrace() {
     return this.performStatusAction('brace');
+  }
+
+  roofMoveAt(cell) {
+    if (
+      !cell ||
+      !this.battle ||
+      this.mode !== 'move' ||
+      this.battle.phase !== 'player' ||
+      this.busy
+    ) {
+      return null;
+    }
+    const unit = this.battle.getUnitById(this.selectedId);
+    if (!unit?.alive || unit.hasMoved || unit.ap < 1) return null;
+    return this.battle.roofKindAt(unit, cell.x, cell.y);
+  }
+
+  async performRoofMove(kind, target = null) {
+    if (!this.battle || this.busy || this.battle.phase !== 'player') return;
+    const unit = this.battle.getUnitById(this.selectedId);
+    if (!unit?.alive) {
+      this.flashHint('先选择一支人类小队。', 'bad');
+      return;
+    }
+    const check = this.battle.roofCheck(unit, kind);
+    if (!check.ok) {
+      this.flashHint(describeReason(check.reason), 'bad');
+      this.audio.error();
+      return;
+    }
+    const destination = target
+      ? check.moves.find((cell) => cell.x === target.x && cell.y === target.y)
+      : check.moves[0];
+    if (!destination) {
+      this.flashHint('该格不是有效的屋顶通道。', 'bad');
+      this.audio.error();
+      return;
+    }
+    this.busy = true;
+    this.hint = null;
+    this.hintTone = '';
+    this.audio.click();
+    this.updateHud();
+    this.syncHighlights();
+    let result;
+    try {
+      result =
+        kind === 'ascend'
+          ? await this.battle.climbRoof(unit, destination)
+          : await this.battle.descendRoof(unit, destination);
+    } catch (error) {
+      console.error('[black-relay] roof move failed', error);
+      result = { ok: false, reason: 'INVALID_TARGET' };
+    }
+    this.busy = false;
+    if (!result.ok) {
+      this.flashHint(describeReason(result.reason), 'bad');
+      this.audio.error();
+      this.updateHud();
+      this.syncHighlights();
+      return;
+    }
+    this.mode = this.modeAfterAction(unit, 'move');
+    this.refreshHover();
+    this.updateHud();
+    this.syncHighlights();
   }
 
   async performReload() {
@@ -811,6 +936,7 @@ class BlackRelayApp {
     this.busy = true;
     this.selectedId = null;
     this.inspectId = null;
+    this.lastUnitClick = null;
     this.hint = null;
     this.hintTone = '';
     this.audio.endTurn();
@@ -891,6 +1017,7 @@ class BlackRelayApp {
     const first = this.battle.getPlayerUnits().find((unit) => unit.alive);
     this.selectedId = first?.id ?? null;
     this.inspectId = null;
+    this.lastUnitClick = null;
     this.mode = 'move';
     this.refreshHover();
     this.updateHud();
@@ -907,6 +1034,7 @@ class BlackRelayApp {
     this.battle = this.createBattle();
     this.selectedId = null;
     this.inspectId = null;
+    this.lastUnitClick = null;
     this.mode = 'move';
     this.busy = false;
     this.hint = null;
@@ -961,6 +1089,8 @@ class BlackRelayApp {
       hoverCell: this.hover.cell,
       hoverUnit: this.hover.unit,
       move: [],
+      climb: [],
+      descend: [],
       attack: [],
       ability: [],
       path: [],
@@ -975,6 +1105,9 @@ class BlackRelayApp {
         patch.move = [...nodes.values()]
           .filter((node) => node.cost > 0)
           .map((node) => ({ x: node.x, y: node.y }));
+        const roofMoves = this.battle.roofMovesFor(live);
+        patch.climb = roofMoves.ascend;
+        patch.descend = roofMoves.descend;
         if (this.hover.cell) {
           const node = nodes.get(keyOf(this.hover.cell.x, this.hover.cell.y));
           if (node && node.cost > 0) {
@@ -987,7 +1120,7 @@ class BlackRelayApp {
       if (this.mode === 'attack' && !live.hasAttacked && live.ap > 0) {
         patch.attack = cellsInRange(
           live,
-          live.range,
+          this.battle.rangeFor(live),
           this.level.map.width,
           this.level.map.height,
         ).filter((cell) => hasLineOfSight(this.level, live, cell));
@@ -1118,6 +1251,7 @@ class BlackRelayApp {
     }
 
     if (key === 'escape' && this.battle?.phase !== 'ended') {
+      this.lastUnitClick = null;
       if (this.inspectId) {
         this.inspectId = null;
         this.refreshHover();
@@ -1237,6 +1371,27 @@ class BlackRelayApp {
         this.updateHud();
         this.syncHighlights();
         return;
+      case 'roof': {
+        const destination = event.path?.[0] ?? event.unit;
+        this.audio.move();
+        this.updateHud();
+        this.syncHighlights();
+        this.renderer.effects.add('ring', 720, {
+          cell: destination,
+          color: event.kind === 'ascend' ? '#ffd27d' : '#7de9ff',
+        });
+        if (event.kind === 'ascend') {
+          this.hud.showToast(
+            `登上楼顶 ${event.roof.code} // 射程 +${RULES.rooftopRangeBonus} · 屋顶掩体 +${RULES.rooftopCoverBonus}`,
+            'good',
+            2400,
+          );
+        }
+        await this.renderer.animateMove(event.unit, event.from, event.path ?? [], 460);
+        this.updateHud();
+        this.syncHighlights();
+        return;
+      }
       case 'attack':
         await this.visualizeAttack(event);
         return;

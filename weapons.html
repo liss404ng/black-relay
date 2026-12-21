@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#050505" />
+    <title>BLACK RELAY // WEAPON MARKS VOL.1</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050505'/%3E%3Cpath d='M3 14h17l3-3h6v3h2v4h-2v2h-6l-3-2h-4l-2 6h-5l2-6H3z' fill='%23f0f0eb'/%3E%3Crect x='12' y='18' width='5' height='6' fill='%23f0f0eb'/%3E%3Ccircle cx='27' cy='15' r='1.6' fill='%23ffd27d'/%3E%3C/svg%3E"
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --ink: #f0f0eb;
+        --paper: #050505;
+        --panel: #0b0d0b;
+        --grey: #8b8b85;
+        --amber: #ffd27d;
+        --coral: #ff8a6b;
+        --line: rgba(240, 240, 235, 0.28);
+        --line-soft: rgba(240, 240, 235, 0.12);
+        --mono: "Cascadia Mono", "Consolas", "Courier New", monospace;
+        --sans: "Arial Narrow", "Rajdhani", "Barlow Condensed", "Microsoft YaHei", sans-serif;
+      }
+
+      * { box-sizing: border-box; }
+      html, body { min-height: 100%; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(circle at 78% 8%, rgba(255, 255, 255, 0.055), transparent 32%),
+          repeating-linear-gradient(0deg, transparent 0 3px, rgba(255, 255, 255, 0.012) 3px 4px),
+          var(--paper);
+        color: var(--ink);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      a { color: inherit; }
+
+      .sheet {
+        width: min(1480px, calc(100vw - 64px));
+        margin: 0 auto;
+        padding: 34px 0 46px;
+      }
+
+      .micro {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.24em;
+        color: var(--grey);
+      }
+
+      .masthead { border-top: 2px solid var(--ink); padding-top: 14px; }
+
+      .masthead-grid {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 24px;
+        align-items: end;
+        margin-top: 18px;
+      }
+
+      h1 {
+        margin: 0;
+        font-size: clamp(56px, 10.5vw, 150px);
+        line-height: 0.8;
+        font-weight: 900;
+        letter-spacing: -0.045em;
+        text-transform: uppercase;
+      }
+
+      h1 span {
+        display: block;
+        -webkit-text-stroke: 1px var(--ink);
+        color: transparent;
+      }
+
+      .edition {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 0 14px;
+        align-content: end;
+        padding-bottom: 4px;
+        font-family: var(--mono);
+        text-align: right;
+      }
+
+      .edition span { color: var(--grey); font-size: 10px; letter-spacing: 0.2em; }
+      .edition strong { font-size: clamp(42px, 6vw, 82px); line-height: 0.8; font-weight: 400; }
+      .edition em {
+        grid-column: 1 / -1;
+        margin-top: 10px;
+        font-style: normal;
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        color: var(--grey);
+        line-height: 1.6;
+      }
+
+      .masthead-rule {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 10px 30px;
+        margin-top: 22px;
+        padding: 9px 0;
+        border-top: 1px solid var(--line);
+        border-bottom: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.18em;
+        color: var(--grey);
+        text-transform: uppercase;
+      }
+
+      .masthead-rule a { text-decoration: none; border-bottom: 1px solid transparent; }
+      .masthead-rule a:hover { border-color: var(--ink); color: var(--ink); }
+
+      .legend {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px 26px;
+        margin-top: 18px;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        color: var(--grey);
+      }
+
+      .legend-groups { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+      .legend-item { display: inline-flex; align-items: center; gap: 8px; }
+      .legend-item i {
+        display: inline-block;
+        width: 18px;
+        height: 4px;
+        background: var(--swatch, var(--ink));
+      }
+      .legend-item b { color: var(--ink); font-weight: 500; }
+      .legend-note { color: var(--grey); }
+      .legend-note kbd {
+        font: inherit;
+        color: var(--ink);
+        border: 1px solid var(--line);
+        padding: 1px 5px;
+      }
+
+      .group { margin-top: 28px; }
+
+      .group-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 8px 16px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        color: var(--grey);
+        text-transform: uppercase;
+      }
+
+      .group-head strong { color: var(--ink); font-weight: 500; }
+      .group-head em { font-style: normal; color: var(--grey); margin-left: auto; }
+      .group-head .group-swatch { width: 22px; height: 2px; background: var(--swatch); }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 1px;
+        margin-top: 14px;
+        background: var(--line-soft);
+        border: 1px solid var(--line-soft);
+      }
+
+      .group[data-family="ashfront"] .grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+
+      .mark {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 248px;
+        padding: 14px 16px 14px;
+        background: var(--panel);
+        color: var(--ink);
+        cursor: pointer;
+        border: 0;
+        text-align: left;
+        font: inherit;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+        transition: background 140ms ease, color 140ms ease;
+      }
+
+      .mark:hover,
+      .mark:focus-visible {
+        background: #f0f0eb;
+        color: #050505;
+        outline: none;
+      }
+
+      .mark:hover .mark-index,
+      .mark:hover .mark-meta,
+      .mark:hover .mark-cn,
+      .mark:hover .mark-alias,
+      .mark:hover .mark-usage,
+      .mark:focus-visible .mark-index,
+      .mark:focus-visible .mark-meta,
+      .mark:focus-visible .mark-cn,
+      .mark:focus-visible .mark-alias,
+      .mark:focus-visible .mark-usage {
+        color: rgba(5, 5, 5, 0.62);
+      }
+
+      .mark:hover .mark-code,
+      .mark:focus-visible .mark-code { color: #050505; }
+
+      .mark:hover .mark-glyph .weapon-icon,
+      .mark:focus-visible .mark-glyph .weapon-icon { transform: scale(1.04); }
+
+      .mark-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 8px;
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.14em;
+      }
+
+      .mark-index { color: var(--grey); font-size: 10px; }
+      .mark-code { color: var(--ink); text-align: right; }
+
+      .mark-glyph {
+        display: grid;
+        place-items: center;
+        height: 112px;
+        margin: 12px 0 10px;
+        border-top: 1px solid var(--line-soft);
+        border-bottom: 1px solid var(--line-soft);
+        background:
+          repeating-linear-gradient(90deg, transparent 0 23px, rgba(240, 240, 235, 0.05) 23px 24px),
+          repeating-linear-gradient(0deg, transparent 0 23px, rgba(240, 240, 235, 0.05) 23px 24px);
+      }
+
+      .mark-glyph .weapon-icon {
+        width: min(100%, 230px);
+        height: auto;
+        color: #e9e8e0;
+        transition: transform 160ms ease;
+        filter: drop-shadow(0 0 10px color-mix(in srgb, var(--weapon-accent) 26%, transparent));
+      }
+
+      .mark:hover .mark-glyph .weapon-icon,
+      .mark:focus-visible .mark-glyph .weapon-icon { color: #090a09; }
+
+      .mark-copy { padding-top: 2px; }
+
+      .mark-name {
+        display: block;
+        font-size: 22px;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: 0.01em;
+        font-family: var(--mono);
+      }
+
+      .mark-cn {
+        display: block;
+        margin-top: 5px;
+        font-family: var(--sans);
+        font-size: 12px;
+        letter-spacing: 0.08em;
+        color: var(--grey);
+      }
+
+      .mark-meta {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        margin-top: 7px;
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.08em;
+        color: var(--grey);
+      }
+
+      .mark-alias {
+        display: block;
+        margin-top: 11px;
+        padding-top: 8px;
+        border-top: 1px solid var(--line-soft);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.06em;
+        color: var(--grey);
+      }
+
+      .foot {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 24px;
+        align-items: end;
+        margin-top: 26px;
+        padding-top: 14px;
+        border-top: 2px solid var(--ink);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.12em;
+        line-height: 1.9;
+        color: var(--grey);
+        text-transform: uppercase;
+      }
+
+      .foot p { margin: 0; }
+      .foot code { color: var(--ink); }
+      .foot-links { display: flex; gap: 18px; }
+      .foot-links a { text-decoration: none; border-bottom: 1px solid transparent; }
+      .foot-links a:hover { border-color: var(--ink); color: var(--ink); }
+
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: 26px;
+        z-index: 20;
+        transform: translate(-50%, 14px);
+        padding: 11px 16px;
+        border: 1px solid var(--ink);
+        background: var(--paper);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.1em;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 140ms ease, transform 140ms ease;
+      }
+
+      .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+
+      @media (max-width: 1120px) {
+        .grid,
+        .group[data-family="ashfront"] .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      }
+
+      @media (max-width: 760px) {
+        .sheet { width: min(100% - 28px, 680px); padding-top: 22px; }
+        h1 { font-size: clamp(48px, 16vw, 96px); }
+        .masthead-grid { grid-template-columns: 1fr; }
+        .edition { text-align: left; justify-content: start; }
+        .grid,
+        .group[data-family="ashfront"] .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .mark { min-height: 210px; padding: 12px; }
+        .mark-glyph { height: 92px; }
+        .mark-name { font-size: 19px; }
+        .foot { grid-template-columns: 1fr; }
+        .group-head em { margin-left: 0; }
+      }
+
+      @media (max-width: 460px) {
+        .grid,
+        .group[data-family="ashfront"] .grid { grid-template-columns: 1fr; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .mark,
+        .mark-glyph .weapon-icon,
+        .toast { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="sheet">
+      <header class="masthead">
+        <div class="micro">BLACK RELAY // FORWARD VISUAL SYSTEM // WEAPON MARKS // INTERNAL USE</div>
+        <div class="masthead-grid">
+          <h1>WEAPON<span>MARKS</span></h1>
+          <div class="edition" aria-label="Catalog edition">
+            <span>VOL.</span>
+            <strong>01</strong>
+            <em>BR-11 / ORDNANCE SET<br />22.12.20 / REV A</em>
+          </div>
+        </div>
+        <div class="masthead-rule">
+          <span>Thirteen marks / three arsenals / two tones.</span>
+          <span>Silhouette + one accent</span>
+          <span>Callable via weaponIcon()</span>
+          <span><a href="./icons.html">FIELD MARKS ↗</a> · <a href="./roles.html">ROLE MARKS ↗</a> · <a href="./">RETURN TO OPS ↗</a></span>
+        </div>
+      </header>
+
+      <section class="legend" aria-label="Weapon mark legend">
+        <div class="legend-groups" id="legend"></div>
+        <span class="legend-note">Click a mark to copy its call signature · <kbd>weaponIconFor(weapon)</kbd> resolves live loadouts.</span>
+      </section>
+
+      <div id="library"></div>
+
+      <footer class="foot">
+        <p>
+          <code>import { weaponIcon, weaponIconFor, WEAPON_LIBRARY } from './src/content/weapons.js'</code><br />
+          Each mark is a self-contained 96 × 48 SVG fragment. Body inherits <code>currentColor</code>; the single accent is exposed as <code>--weapon-accent</code>.
+        </p>
+        <nav class="foot-links" aria-label="Catalog navigation">
+          <a href="./icons.html">FIELD MARKS ↗</a>
+          <a href="./roles.html">ROLE MARKS ↗</a>
+          <a href="./">RETURN TO OPS ↗</a>
+        </nav>
+      </footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script type="module">
+      import {
+        WEAPON_LIBRARY,
+        WEAPON_FAMILIES,
+        weaponIcon,
+        WEAPON_ICON_IDS,
+      } from './src/content/weapons.js';
+
+      const library = document.querySelector('#library');
+      const legend = document.querySelector('#legend');
+      const toast = document.querySelector('#toast');
+      let toastTimer = 0;
+
+      const esc = (value) => String(value).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+
+      legend.innerHTML = Object.values(WEAPON_FAMILIES)
+        .filter((family) => family.id !== 'unknown')
+        .map((family) => `
+          <span class="legend-item" style="--swatch:${esc(family.accent)}">
+            <i></i><b>${esc(family.en)}</b> // ${esc(family.label)} — ${esc(family.note.replace(/^.*?\/\/ /, ''))}
+          </span>`)
+        .join('');
+
+      const groups = Object.values(WEAPON_FAMILIES)
+        .filter((family) => family.id !== 'unknown')
+        .map((family) => {
+          const entries = WEAPON_ICON_IDS.map((id) => WEAPON_LIBRARY[id]).filter(
+            (entry) => entry.family === family.id,
+          );
+          if (!entries.length) return '';
+          return `
+            <section class="group" data-family="${esc(family.id)}" aria-label="${esc(family.en)} weapon marks">
+              <header class="group-head" style="--swatch:${esc(family.accent)}">
+                <span class="group-swatch"></span>
+                <strong>${esc(family.en)} // ${esc(family.label)}</strong>
+                <span>${esc(family.note)}</span>
+                <em>${String(entries.length).padStart(2, '0')} MARKS · ACCENT ${esc(family.accent)}</em>
+              </header>
+              <div class="grid">
+                ${entries
+                  .map(
+                    (entry) => `
+                  <button type="button" class="mark" data-copy="${esc(entry.id)}"
+                    aria-label="复制 weaponIcon(&#39;${esc(entry.id)}&#39;) 调用代码">
+                    <header class="mark-head">
+                      <span class="mark-index">${String(entry.index).padStart(2, '0')}</span>
+                      <span class="mark-code">${esc(entry.code)}</span>
+                    </header>
+                    <div class="mark-glyph" style="--weapon-accent:${esc(entry.accent)}">${weaponIcon(entry.id)}</div>
+                    <div class="mark-copy">
+                      <strong class="mark-name">${esc(entry.name)}</strong>
+                      <span class="mark-cn">${esc(entry.cn)} / ${esc(entry.class)}</span>
+                      <span class="mark-meta"><span>${esc(family.en)}</span><span style="color:${esc(entry.accent)}">${esc(entry.accent.toUpperCase())}</span></span>
+                      <span class="mark-alias">weaponIcon('${esc(entry.id)}')</span>
+                    </div>
+                  </button>`,
+                  )
+                  .join('')}
+              </div>
+            </section>`;
+        })
+        .join('');
+      library.innerHTML = groups;
+
+      async function copyMark(button) {
+        const id = button.dataset.copy;
+        const signature = `weaponIcon('${id}')`;
+        try {
+          await navigator.clipboard.writeText(signature);
+          toast.textContent = `COPIED  ${signature}`;
+        } catch {
+          toast.textContent = `CALL SIGNATURE  ${signature}`;
+        }
+        toast.classList.add('visible');
+        window.clearTimeout(toastTimer);
+        toastTimer = window.setTimeout(() => toast.classList.remove('visible'), 1600);
+      }
+
+      library.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-copy]');
+        if (button) copyMark(button);
+      });
+
+      library.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        const button = event.target.closest('[data-copy]');
+        if (!button) return;
+        event.preventDefault();
+        copyMark(button);
+      });
+    </script>
+  </body>
+</html>

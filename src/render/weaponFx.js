@@ -127,11 +127,11 @@ const CATEGORY_FX = {
 };
 
 const CATEGORY_PATTERNS = [
-  [/霰弹|散弹|shotgun|buckshot|\b12\s*ga/i, 'shotgun'],
-  [/机炮|机关炮|自动炮|autocannon|\bcannon\b|gau-?\d|m242|25\s*mm|30\s*mm/i, 'autocannon'],
-  [/精确|狙击|marksman|sniper|\bdmr\b|\bebr\b|\bsvd\b|\bm14\b/i, 'marksman'],
-  [/机枪|machine\s*gun|\blmg\b|\bgpmg\b|\bsaw\b|\bm249\b|\bpkm\b|\bmg\d|自动步枪|auto\s*rifle/i, 'lmg'],
-  [/突击|卡宾|步枪|rifle|carbine|\bak-?\d|\bm4a?1?\b|\bm16\b|\bvz\.?\s*58/i, 'rifle'],
+  [/霰弹|散弹|shotgun|buckshot|\b12\s*ga|r-?4|breacher/i, 'shotgun'],
+  [/机炮|机关炮|自动炮|autocannon|\bcannon\b|\bgau-?\d|k-?20|bulwark|25\s*mm|30\s*mm/i, 'autocannon'],
+  [/精确|狙击|marksman|sniper|\bdmr\b|k-?11|longbow|r-?8|vulture/i, 'marksman'],
+  [/机枪|machine\s*gun|\blmg\b|\bgpmg\b|\bsaw\b|\bmg\d|k-?9|anvil|r-?6|grinder/i, 'lmg'],
+  [/突击|卡宾|步枪|rifle|carbine|k-?4|shrike|r-?12|cinder|r-?5|wasp/i, 'rifle'],
 ];
 
 function guessFromStats(weapon) {

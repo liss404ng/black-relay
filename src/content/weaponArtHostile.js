@@ -1,161 +1,138 @@
 // BLACK RELAY / FIELD STENCIL / Ashfront hostile weapon marks
-// Five ORIGINAL hand-built two-tone vectors on a 96 x 48 weapon-mark grid.
+// Block-cut two-tone vectors on a 96 x 48 weapon-mark grid.
 // Muzzle points RIGHT. Ink = currentColor. Functional accents = var(--weapon-accent).
+// The Ashfront line is deliberately slab-sided: welded boxes, exposed tubes and hard 45° cuts.
 // No <svg> wrapper: each body is raw SVG shapes sized for viewBox="0 0 96 48".
 
 export const WEAPON_ART = Object.freeze({
-  // AK-12: long +4 stock, railed handguard over a curved AK magazine, exposed gas tube above barrel.
-  'ak-12': {
+  // R-12 CINDER: welded receiver, exposed gas tube, slab stock and a hard-edged box magazine.
+  'r12-cinder': {
     accent: '#ffd27d',
     body: `
 <g fill="currentColor">
-  <path d="M9.4,18.6 L26,18.2 L26,23.8 L22,24.0 L20.6,32.8 L15.8,33.0 L14.8,23.4 L9.4,24.0 Z"/>
-  <rect x="4.4" y="16.4" width="6.6" height="8"/>
-  <path d="M25,10.8 Q36,7.0 47,10.6 L49.6,12.4 L49.6,20.4 L47.6,23.8 L41,23.8 L41,27.2 L25,27.2 L25,22.4 Z"/>
-  <rect x="26.5" y="7.2" width="20.5" height="2.5" rx="0.4"/>
-  <polygon points="35.6,7.8 38.4,7.4 38.8,4.4 41.6,4.4 41.8,6.8 40.6,7.6"/>
-  <polygon points="45.6,11.6 75.6,9.2 75.6,12.4 45.6,15.8"/>
-  <path d="M48.6,11.8 Q57,10.4 66.2,9.4 L68.4,9.4 L68.4,19.8 L65.8,24.2 L54.6,25.4 L51.4,23.2 L48.6,19.2 Z"/>
-  <rect x="66" y="14.4" width="11.8" height="4.6"/>
-  <polygon points="76.2,4.2 80.8,4.2 80.8,21.2 78.4,26.0 75.4,21.8 75.4,9.0"/>
-  <rect x="80" y="12.4" width="10.2" height="6.8" rx="0.8"/>
-  <polygon points="25.6,27.4 34.6,27.4 32.6,39.4 30.2,41.0 25.2,40.2 24.4,37.4"/>
-  <path d="M34.2,26.8 L45.6,27.2 C45.2,32.6 43.6,35.2 40.4,35.2 L37.4,35.2 C34.8,34.2 34.2,31.2 34.2,26.8 Z M36.6,29.2 C37.4,32.4 39.2,32.8 40.8,32.8 L43.0,32.8 C43.6,31.8 43.8,30.2 43.6,29.4 Z"/>
-  <polygon points="37.4,27.6 39.4,27.6 38.8,31.6 37.8,32.6 37.4,30.2"/>
-  <rect x="45.6" y="23.4" width="9.8" height="5.6" rx="0.7"/>
-  <polygon points="38.0,27.9 37.9,29.1 37.9,30.2 38.1,31.3 38.3,32.4 38.6,33.5 39.0,34.5 39.5,35.4 40.1,36.4 40.7,37.2 41.4,38.1 42.2,38.8 43.0,39.6 43.9,40.2 44.8,40.8 45.8,41.4 46.8,41.9 47.9,42.3 49.0,42.7 50.2,43.0 51.4,43.2 52.2,38.0 51.4,37.8 50.5,37.6 49.7,37.3 48.9,37.0 48.2,36.7 47.5,36.3 46.9,35.9 46.3,35.4 45.8,35.0 45.3,34.5 44.9,34.0 44.5,33.4 44.1,32.9 43.8,32.3 43.6,31.7 43.4,31.1 43.3,30.5 43.2,29.8 43.2,29.2 43.2,28.5"/>
+  <path fill-rule="evenodd" d="M3 17 H18 V31 H9 L3 27 Z M8 21 H14 V25 H8 Z"/>
+  <rect x="17" y="16" width="29" height="12"/>
+  <rect x="44" y="12" width="29" height="3"/>
+  <rect x="44" y="17" width="24" height="9"/>
+  <rect x="68" y="20" width="23" height="5"/>
+  <rect x="82" y="13" width="4" height="13"/>
+  <rect x="90" y="17" width="3" height="10"/>
+  <polygon points="25,28 37,28 34,42 23,42"/>
+  <polygon points="40,28 47,28 45,39 39,39"/>
+  <rect x="27" y="11" width="10" height="4"/>
 </g>
 <g fill="var(--weapon-accent)">
-  <rect x="49.2" y="14.6" width="7.8" height="4.6" rx="1.3"/>
-  <polygon points="63.8,9.6 66.6,9.4 68.2,24.4 65.3,24.4"/>
-  <polygon points="43.6,39.6 45.0,40.5 47.4,36.6 46.4,35.9"/>
-  <polygon points="46.9,41.5 47.9,42.3 49.0,42.7 50.2,43.0 51.4,43.2 52.2,38.0 51.4,37.8 51.0,38.1 48.7,37.3"/>
-  <rect x="84.2" y="13.4" width="3.0" height="4.8" rx="0.8"/>
+  <rect x="46" y="18" width="5" height="4"/>
+  <rect x="54" y="18" width="5" height="4"/>
+  <polygon points="26,34 35,34 34,38 25,37"/>
+  <rect x="30" y="13" width="4" height="2"/>
 </g>`,
   },
 
-  // PKM: bulky stamped receiver, long barrel, under-barrel gas tube, open-frame stock,
-  // carry handle, top feed cover and a sagging belt of amber links hanging from the underside.
-  'pkm': {
+  // R-6 GRINDER: slab receiver, side ammunition crate and a square-cut barrel jacket.
+  'r6-grinder': {
     accent: '#ffd27d',
     body: `
 <g fill="currentColor">
-  <path d="M9,10.6 L22.6,9.4 L22.6,26.8 L20.2,26.8 L16.2,18.6 L13.2,26.8 L8.4,26.2 Z"/>
-  <path d="M6.4,6.6 L10.4,6.6 L9.4,11.2 L8.2,26.8 L4.8,26.4 Z"/>
-  <polygon points="22,12 26.4,8.4 57.2,8.4 59.4,10.2 59.4,24.2 57,27.4 22,27.4"/>
-  <rect x="34.2" y="6.4" width="11.8" height="3.4" rx="1"/>
-  <polygon points="50.6,8.6 53.2,8.6 54.4,4.2 56.8,4.2 57.6,8.6 55.6,8.6"/>
-  <path d="M58.8,10 L65.2,10 L65.2,13.4 L77,13.0 L77,9.4 L80.2,9.4 L80.2,16.8 L64,17.0 L58.8,16.6 Z"/>
-  <path d="M58,11.6 Q70,10.4 82,10.6 L83.4,11.4 L83.4,17.4 L82,19.4 L60,20.2 L58,18.8 Z"/>
-  <rect x="82" y="12.4" width="4.8" height="4.4"/>
-  <polygon points="76.4,18.4 86,19.2 86,23.0 76.4,21.8"/>
-  <rect x="79.6" y="10.0" width="4.4" height="13.2"/>
-  <polygon points="77.2,4.6 80.8,4.6 80.8,21.4 78.4,26.6 75.6,22.8 75.6,11.6 77.2,9.6"/>
-  <rect x="86.4" y="10.4" width="5.6" height="6.6" rx="0.8"/>
-  <polygon points="25.0,27.4 34.2,27.4 32.0,38.6 29.4,40.6 24.2,39.6 23.4,36.6"/>
-  <path d="M34.4,27.2 H45.8 C45.4,32.4 43.4,34.6 40.4,34.6 H37.6 C35.0,34.0 34.4,31.2 34.4,27.2 Z M36.6,29.6 C37.2,31.8 39.0,32.2 40.8,32.2 H43.2 C43.6,31.2 43.8,30.2 44,29.6 Z"/>
-  <polygon points="37.6,27.6 39.4,27.6 38.8,31.0 38.0,31.6 37.6,29.6"/>
-  <rect x="41.8" y="25.2" width="14.4" height="5.0" rx="0.8"/>
-  <polygon points="39.4,29.0 39.1,31.6 39.2,33.9 39.5,36.0 40.0,37.9 40.8,39.6 41.8,41.1 43.0,42.3 44.4,43.2 45.9,43.8 47.5,44.0 49.1,43.8 50.6,43.2 52.0,42.3 53.2,41.1 54.2,39.6 55.0,37.9 55.5,36.0 55.8,33.9 55.9,31.6 55.6,29.0 50.4,29.8 50.6,31.8 50.5,33.5 50.3,34.9 50.0,36.1 49.6,37.1 49.1,37.7 48.7,38.2 48.2,38.5 47.9,38.6 47.5,38.7 47.1,38.6 46.8,38.5 46.3,38.2 45.9,37.7 45.4,37.1 45.0,36.1 44.7,34.9 44.5,33.5 44.4,31.8 44.6,29.8"/>
-  <rect x="47.4" y="12.4" width="7.4" height="4.2" rx="1.2"/>
+  <path fill-rule="evenodd" d="M3 18 L9 18 H19 V31 H8 L3 27 Z M7 21 H14 V26 H7 Z"/>
+  <rect x="17" y="15" width="38" height="14"/>
+  <rect x="23" y="9" width="24" height="6"/>
+  <rect x="32" y="5" width="13" height="3"/>
+  <rect x="33" y="8" width="3" height="3"/>
+  <rect x="44" y="8" width="3" height="3"/>
+  <rect x="55" y="18" width="25" height="6"/>
+  <rect x="55" y="16" width="15" height="11"/>
+  <rect x="87" y="15" width="6" height="12"/>
+  <rect x="17" y="29" width="17" height="12"/>
+  <rect x="34" y="31" width="10" height="3"/>
+  <polygon points="49,29 56,29 55,40 48,40"/>
+  <polygon points="64,29 67,29 64,43 61,43"/>
+  <polygon points="73,29 76,29 80,43 77,43"/>
 </g>
 <g fill="var(--weapon-accent)">
-  <rect x="50.6" y="13.0" width="3.0" height="3.0" rx="0.6"/>
-  <rect x="88.0" y="11.4" width="1.9" height="4.6"/>
-  <polygon points="39.4,32.1 39.8,36.2 44.4,35.1 44.1,32.1"/>
-  <polygon points="40.4,38.2 43.3,42.2 46.2,38.5 44.8,36.5"/>
-  <polygon points="45.5,43.4 50.9,42.7 48.5,38.7 46.9,38.9"/>
-  <polygon points="52.8,41.2 55.0,36.9 50.5,35.7 49.3,38.0"/>
-  <polygon points="55.4,34.9 55.5,30.9 50.8,31.2 50.7,34.3"/>
+  <rect x="19" y="31" width="12" height="7"/>
+  <rect x="36" y="10" width="6" height="3"/>
+  <rect x="58" y="18" width="3" height="3"/>
+  <rect x="64" y="18" width="3" height="3"/>
+  <rect x="70" y="18" width="3" height="3"/>
+  <rect x="88" y="17" width="2" height="3"/>
+  <rect x="88" y="23" width="2" height="3"/>
 </g>`,
   },
 
-  // M870: short combat pump shotgun with a thick barrel, parallel tube magazine,
-  // ribbed pump fore-end (true cut-out slots), full polymer stock and amber loading gate + muzzle ring.
-  'm870': {
+  // R-4 BREACHER: twin straight tubes, square pump block and a hard muzzle brake.
+  'r4-breacher': {
     accent: '#ffd27d',
     body: `
 <g fill="currentColor">
-  <path d="M4.4,14.6 C6,15 8,15.4 11.2,15.6 L12.4,13.8 L27.2,13.8 L27.2,22.6 L19.6,22.8 L19.4,24.2 C18.2,28.2 15.8,32.4 12.6,35.8 L6.6,35.0 L11.4,25.4 C7.0,25.0 4.8,22.4 4.4,19.8 Z"/>
-  <path d="M26.4,12.4 L45,12.4 L45,24.8 C42.4,27.6 38.2,27.6 35.2,24.8 L26.4,24.8 Z"/>
-  <rect x="45" y="9.2" width="37.6" height="4.6"/>
-  <rect x="45" y="18.4" width="36" height="4.4"/>
-  <rect x="79.8" y="17.6" width="4.6" height="6.2" rx="1.2"/>
-  <rect x="81.6" y="8.2" width="6.4" height="6" rx="0.9"/>
-  <circle cx="85" cy="6.8" r="1.7"/>
-  <rect x="73.6" y="12.4" width="3.4" height="10.4" rx="1"/>
-  <path fill-rule="evenodd" d="M51.4,12.6 H65.2 Q67.2,12.6 67.2,14.6 V26.8 Q67.2,28.6 65.2,28.6 H51.4 Q49.4,28.6 49.4,26.8 V14.6 Q49.4,12.6 51.4,12.6 Z M52.8,16.6 H55.0 V25.8 H52.8 Z M56.3,16.6 H58.5 V25.8 H56.3 Z M59.8,16.6 H62.0 V25.8 H59.8 Z M63.3,16.6 H65.5 V25.8 H63.3 Z"/>
+  <path fill-rule="evenodd" d="M4 16 H22 V29 H12 L5 25 Z M9 19 H16 V24 H9 Z"/>
+  <rect x="20" y="16" width="27" height="12"/>
+  <rect x="46" y="17" width="42" height="5"/>
+  <rect x="87" y="14" width="5" height="12"/>
+  <rect x="46" y="24" width="36" height="4"/>
+  <rect x="57" y="20" width="15" height="8"/>
+  <polygon points="42,28 49,28 47,40 41,40"/>
+  <rect x="25" y="12" width="16" height="3"/>
 </g>
 <g fill="var(--weapon-accent)">
-  <rect x="34.4" y="16.8" width="6.2" height="3.8" rx="0.8"/>
-  <rect x="34.4" y="24.4" width="7.2" height="3.0" rx="0.9"/>
-  <rect x="82.4" y="9.4" width="3.0" height="4.2" rx="0.5"/>
+  <rect x="59" y="22" width="3" height="4"/>
+  <rect x="64" y="22" width="3" height="4"/>
+  <rect x="69" y="22" width="3" height="4"/>
+  <rect x="34" y="25" width="7" height="3"/>
+  <rect x="88" y="16" width="2" height="8"/>
 </g>`,
   },
 
-  // SVD: scope + mount over a long thin barrel, skeletonized thumbhole stock (evenodd cutout),
-  // vented handguard, short curved 10-round magazine and amber optic lens / magazine band.
-  'svd': {
+  // R-8 VULTURE: double-cut skeletal stock, compact optic block and a thin long barrel.
+  'r8-vulture': {
     accent: '#ffd27d',
     body: `
 <g fill="currentColor">
-  <path fill-rule="evenodd" d="M11.2,14.6 L37.6,12.2 L37.8,22.4 L34.8,25.2 L34.4,31.2 L31.8,35.4 L13.2,36.4 L10.6,34.8 Z M17.2,20.2 L28.6,18.8 L28.8,22.6 L24.4,25.2 L24.6,29.2 L20.0,32.4 L18.0,31.6 Z"/>
-  <path d="M10.6,14.2 L13.2,14.0 L11.8,35.0 L9.2,34.8 Z"/>
-  <polygon points="36.2,12.2 60.2,12.2 60.2,22.8 47.4,22.8 44.2,25.8 36.2,25.8"/>
-  <rect x="38.0" y="9.4" width="3.4" height="4.6"/>
-  <rect x="53.6" y="9.4" width="3.8" height="4.6"/>
-  <rect x="29.4" y="6.0" width="11.4" height="5.4" rx="1.4"/>
-  <rect x="39.6" y="6.8" width="34.4" height="3.6"/>
-  <polygon points="71.6,4.8 79.6,4.2 79.6,12.4 71.6,11.8"/>
-  <rect x="54.4" y="4.2" width="6.4" height="4.2" rx="1.2"/>
-  <polygon points="38.4,22.0 47.0,22.0 43.8,34.0 40.8,36.0 36.4,35.2 35.8,31.6"/>
-  <path d="M44.6,22.8 H56.0 C56.0,28.4 53.8,31.0 50.4,31.0 H47.2 C45.2,30.4 44.6,28.2 44.6,22.8 Z M47.2,25.0 C47.6,27.6 49.2,28.4 51.0,28.4 H53.2 C54.2,27.6 54.6,26.2 54.8,25.0 Z"/>
-  <polygon points="47.8,23.0 49.8,23.0 49.2,28.4 48.2,29.2 47.8,27.2"/>
-  <rect x="54.0" y="21.8" width="6.4" height="8.2" rx="0.7"/>
-  <polygon points="53.0,29.1 53.2,29.7 53.3,30.4 53.5,31.0 53.6,31.6 53.8,32.2 54.0,32.8 54.2,33.5 54.4,34.0 54.7,34.6 55.0,35.2 55.2,35.8 55.5,36.4 55.8,36.9 56.2,37.4 56.5,38.0 56.8,38.5 57.2,39.0 57.6,39.5 58.0,39.9 58.4,40.4 58.9,40.8 59.3,41.2 59.8,41.6 60.3,42.0 60.8,42.3 64.0,37.3 63.7,37.1 63.5,36.9 63.2,36.7 63.0,36.5 62.7,36.2 62.5,35.9 62.2,35.7 62.0,35.3 61.7,35.0 61.5,34.7 61.3,34.3 61.0,33.9 60.8,33.5 60.6,33.1 60.4,32.7 60.2,32.3 60.0,31.8 59.8,31.4 59.7,30.9 59.5,30.4 59.4,30.0 59.3,29.5 59.1,29.0 59.0,28.6 59.0,28.1"/>
-  <path fill-rule="evenodd" d="M59.4,12.2 L75.2,13.6 L75.2,17.4 L73.8,21.0 L59.4,23.0 Z M63.2,15.4 L68.2,16.0 L66.8,19.2 L62.6,18.6 Z M69.6,16.3 L73.4,16.8 L72.4,19.4 L68.8,19.0 Z"/>
-  <rect x="74.6" y="14.4" width="10.4" height="4.0"/>
-  <polygon points="80.4,5.4 84.6,5.4 84.6,12.6 85.0,19.2 83.6,25.2 81.4,24.2 80.0,18.4 80.0,11.8 81.4,10.4"/>
-  <rect x="85.0" y="12.4" width="6.6" height="6.2" rx="1.2"/>
-  <rect x="42.4" y="15.4" width="6.0" height="3.0" rx="0.8"/>
+  <path fill-rule="evenodd" d="M4 17 H26 V31 H18 L14 35 H7 L4 31 Z M9 20 H16 V23 H9 Z M9 26 H16 V29 H9 Z"/>
+  <rect x="24" y="16" width="28" height="10"/>
+  <rect x="52" y="20" width="36" height="3"/>
+  <rect x="88" y="17" width="5" height="9"/>
+  <rect x="30" y="7" width="26" height="6"/>
+  <rect x="28" y="8" width="2" height="5"/>
+  <rect x="33" y="13" width="4" height="3"/>
+  <rect x="49" y="13" width="4" height="3"/>
+  <polygon points="35,26 45,26 43,37 34,37"/>
+  <polygon points="26,26 33,26 31,37 25,37"/>
+  <rect x="8" y="14" width="12" height="3"/>
 </g>
 <g fill="var(--weapon-accent)">
-  <rect x="78.2" y="5.2" width="3.1" height="6.6" rx="1.2"/>
-  <rect x="42.4" y="15.4" width="6.0" height="3.0" rx="0.8"/>
-  <polygon points="54.6,33.6 55.4,35.5 60.3,33.1 59.6,31.7"/>
-  <polygon points="58.4,40.0 61.0,42.1 63.8,37.5 62.4,36.3"/>
-  <rect x="86.2" y="13.8" width="2.6" height="3.4" rx="0.8"/>
+  <rect x="51" y="9" width="4" height="3"/>
+  <rect x="8" y="18" width="3" height="4"/>
+  <polygon points="35,35 43,35 42.5,37 35,37"/>
+  <rect x="61" y="19" width="4" height="3"/>
+  <rect x="89" y="19" width="2" height="3"/>
 </g>`,
   },
 
-  // Vz.58: shorter, tighter carbine. Stubby receiver, compact beechwood-style stock,
-  // exposed piston/gas tube, prominent front sight tower and a short fat wedge-curved magazine.
-  'vz58': {
+  // R-5 WASP: folding wire stock, compact slab receiver, short barrel and box magazine.
+  'r5-wasp': {
     accent: '#ffd27d',
     body: `
 <g fill="currentColor">
-  <path d="M9.2,14.2 L16.6,15.0 L31.6,13.6 L31.6,22.4 L24.2,21.8 L23.0,24.0 C22.2,27.6 19.2,31.6 15.2,34.0 L10.2,32.4 L15.8,24.4 C11.8,24.0 9.6,21.6 9.2,18.6 Z"/>
-  <path d="M8.0,13.4 L10.4,13.8 L10.0,18.8 L10.4,23.6 L10.4,32.8 L8.0,32.4 Z"/>
-  <polygon points="30.6,12.2 54.2,11.2 57.8,12.4 57.8,21.6 54.6,24.4 30.6,24.4"/>
-  <polygon points="43.6,11.6 46.0,11.6 46.6,7.4 49.4,7.4 50.2,11.2 47.6,11.6"/>
-  <polygon points="53.2,12.0 72.0,11.6 74.0,13.2 74.0,19.2 72.4,21.0 53.2,22.8"/>
-  <polygon points="67.0,9.0 76.6,10.6 76.6,14.2 67.0,13.8"/>
-  <rect x="72" y="14.2" width="9.4" height="4.4"/>
-  <polygon points="70.8,12.2 75.4,12.2 75.4,21.6 73.4,23.6 70.8,22.0"/>
-  <polygon points="77.4,4.8 81.0,4.8 81.0,12.6 81.6,19.4 80.4,23.4 78.4,22.6 77.4,15.6"/>
-  <rect x="80.6" y="12.0" width="7.4" height="6.4" rx="1.6"/>
-  <polygon points="31.2,24.0 39.6,24.0 37.6,35.4 35.2,37.2 30.6,36.4 29.8,33.4"/>
-  <path d="M40.0,24.0 H51.6 C51.2,29.6 49.2,32.0 46.2,32.0 H43.2 C41.0,31.2 40.0,28.6 40.0,24.0 Z M42.2,26.2 C42.8,28.6 44.4,29.6 46.4,29.6 H48.8 C49.6,28.8 50.0,27.6 50.2,26.4 Z"/>
-  <polygon points="43.2,24.2 45.2,24.2 44.6,28.6 43.8,29.2 43.2,27.2"/>
-  <rect x="50.4" y="22.4" width="8.4" height="6.6" rx="0.8"/>
-  <polygon points="51.3,27.1 51.2,28.0 51.1,28.8 51.2,29.7 51.3,30.5 51.5,31.3 51.7,32.1 52.1,32.9 52.5,33.7 52.9,34.4 53.4,35.1 54.0,35.8 54.6,36.4 55.3,37.1 56.1,37.6 56.9,38.2 57.7,38.7 58.6,39.1 59.5,39.5 60.5,39.9 61.5,40.2 63.1,35.0 62.3,34.7 61.6,34.4 61.0,34.2 60.4,33.8 59.8,33.5 59.3,33.2 58.8,32.8 58.4,32.5 58.1,32.1 57.8,31.7 57.5,31.3 57.3,31.0 57.1,30.6 56.9,30.2 56.8,29.9 56.7,29.5 56.7,29.2 56.6,28.8 56.7,28.4 56.7,28.1"/>
-  <rect x="45.0" y="14.6" width="8.0" height="4.4" rx="1.3"/>
+  <rect x="2" y="15" width="3" height="16"/>
+  <rect x="5" y="17" width="8" height="3"/>
+  <rect x="5" y="26" width="8" height="3"/>
+  <polygon points="5,17 8,17 12,26 9,26"/>
+  <rect x="12" y="16" width="34" height="11"/>
+  <rect x="20" y="8" width="17" height="7"/>
+  <rect x="46" y="16" width="19" height="9"/>
+  <rect x="65" y="19" width="21" height="5"/>
+  <rect x="86" y="16" width="5" height="11"/>
+  <polygon points="24,27 35,27 33,41 23,41"/>
+  <polygon points="38,27 45,27 43,39 37,39"/>
+  <polygon points="50,25 56,25 54,35 49,35"/>
 </g>
 <g fill="var(--weapon-accent)">
-  <rect x="47.4" y="15.2" width="3.2" height="3.2" rx="0.7"/>
-  <polygon points="52.6,33.2 54.5,35.9 58.0,32.5 56.9,31.0"/>
-  <polygon points="56.8,37.8 59.3,39.1 61.2,34.6 59.5,33.7"/>
-  <rect x="83.8" y="13.3" width="2.8" height="3.8" rx="0.8"/>
+  <rect x="32" y="10" width="4" height="3"/>
+  <rect x="48" y="18" width="4" height="3"/>
+  <rect x="54" y="18" width="4" height="3"/>
+  <polygon points="24,38 33,38 32.5,41 24,41"/>
+  <rect x="87" y="18" width="2" height="3"/>
 </g>`,
   },
 });

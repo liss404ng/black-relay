@@ -1,94 +1,241 @@
 // BLACK RELAY — CONCORD / FIELD STENCIL WEAPON MARKS
-// Original hand-authored two-tone vector marks on a 96 x 48 grid.
+// Block-cut two-tone vector marks on a 96 x 48 grid.
 // Main mass: currentColor. Functional accents: var(--weapon-accent).
+// Silhouettes favour square receivers, 45° chamfers, slab magazines and straight rails.
 
 export const WEAPON_ART = Object.freeze({
-  'm4a1': {
+  'k4-shrike': {
     accent: '#ffd27d',
     body: `
-      <path fill="currentColor" fill-rule="evenodd" d="M4 17 L7 15 H11 L33 16.5 V27.5 L29 29 L12 32 H6 L4 30 Z M12 21.5 H28 V25.5 L12 28.5 Z"/>
-      <path fill="currentColor" d="M31 18 L35 16.5 H52 L55 19 V25.5 L53 27.5 L52 30.5 H32 L31 24.5 Z"/>
-      <path fill="currentColor" d="M34 18.5 V15.5 H37 V17.5 H40 V15.5 H43 V17.5 H46 V15.5 H49 V17.5 H52 V18.5 Z"/>
-      <path fill="currentColor" d="M38.5 15 L40 9.5 H45.5 L47.5 11.5 V15.5 H38.5 Z"/>
-      <path fill="currentColor" d="M39.5 15 H47 V17.5 H38.5 Z"/>
-      <path fill="currentColor" fill-rule="evenodd" d="M51 18.5 H67 L70 21.5 V26.5 L67 28.5 H51 Z M55 21.5 H57.5 L56.5 26.5 H54 Z M60 21.5 H62.5 L61.5 26.5 H59 Z M65 21.5 H67.5 L66.5 26.5 H64 Z"/>
-      <rect x="70" y="21.5" width="16" height="4" fill="currentColor"/>
-      <path fill="currentColor" d="M73 21.5 L74.5 18.5 H77 L78.5 21.5 V25.5 H73 Z"/>
-      <path fill="currentColor" d="M86 20.5 H90.5 L92 22 V25 L90.5 26.5 H86 Z"/>
-      <path fill="currentColor" d="M34 29.5 H41 L39.5 34 L38 41.5 L33.5 42 L32 40.5 L34.5 33 Z"/>
-      <path fill="currentColor" d="M45 29.5 H54 L56.5 36.5 Q57.5 39.5 56.5 42.5 H49 Q46.5 37 45 29.5 Z"/>
-      <path fill="currentColor" fill-rule="evenodd" d="M39.5 29.5 H47.5 V36.5 H39.5 Z M42 32 H45 V34 H42 Z"/>
-      <circle cx="45" cy="12.4" r="2.35" fill="var(--weapon-accent)"/>
-      <path fill="var(--weapon-accent)" d="M45 20 H50.5 L51.5 24 H45 Z"/>
-      <rect x="35.5" y="25.5" width="4" height="4" rx="1" fill="var(--weapon-accent)"/>
-      <path fill="var(--weapon-accent)" d="M48.8 36 H56.2 L56.9 40 H49.5 Z"/>
-      <path fill="var(--weapon-accent)" d="M87 21 H90.5 L91.5 23.5 L90.5 26 H87 L88.5 23.5 Z"/>
+      <g fill="currentColor">
+        <path fill-rule="evenodd" d="M4 19 L9 15 H24 V29 H9 L4 25 Z M9 20 H16 V24 H9 Z"/>
+        <rect x="21" y="16" width="31" height="12"/>
+        <rect x="24" y="28" width="13" height="4"/>
+        <polygon points="28,31 38,31 36,43 27,43"/>
+        <polygon points="44,28 51,28 49,40 43,40"/>
+        <rect x="52" y="16" width="20" height="8"/>
+        <rect x="52" y="23" width="20" height="3"/>
+        <rect x="70" y="19" width="19" height="5"/>
+        <rect x="87" y="15" width="6" height="13"/>
+        <rect x="28" y="9" width="18" height="7"/>
+        <rect x="33" y="15" width="9" height="2"/>
+        <rect x="25" y="12" width="3" height="4"/>
+      </g>
+      <g fill="var(--weapon-accent)">
+        <rect x="41" y="11" width="4" height="3"/>
+        <rect x="55" y="18" width="4" height="4"/>
+        <rect x="62" y="18" width="4" height="4"/>
+        <polygon points="28,40 36,40 35.5,43 28,43"/>
+        <rect x="88" y="17" width="2" height="3"/>
+        <rect x="88" y="23" width="2" height="3"/>
+      </g>
     `,
   },
-  'm249': {
+  'k9-anvil': {
     accent: '#ffd27d',
     body: `
-      <path fill="currentColor" fill-rule="evenodd" d="M4 17.5 L8 15.5 H21 L26 17.5 V29.5 L22 31.5 L8 32.5 L4 30.5 Z M10 20.5 H21 V26.5 L10 28.5 Z"/>
-      <path fill="currentColor" d="M24 17.5 L28 15.5 H50 L56 18.5 V29.5 L50 32 H28 L24 29.5 Z"/>
-      <path fill="currentColor" d="M28 13.5 H48 L52 16 V18.5 H28 Z"/>
-      <path fill="currentColor" fill-rule="evenodd" d="M34 15.5 L35 7.5 L39 5.5 L46 6.5 L49 9.5 V15.5 Z M38.5 10.5 L42 9.2 L45.5 10.5 V12.5 H38.5 Z"/>
-      <rect x="78" y="20.5" width="10" height="5.5" fill="currentColor"/>
-      <path fill="currentColor" fill-rule="evenodd" d="M54 18.5 H75 L78 21 V26.5 L75 29.5 H54 Z M58.5 21 H61 L60 26.5 H57.5 Z M64 21 H66.5 L65.5 26.5 H63 Z M69.5 21 H72 L71 26.5 H68.5 Z"/>
-      <rect x="54" y="28" width="28" height="3.5" fill="currentColor"/>
-      <path fill="currentColor" d="M80 25 H84 L86 28 L84 32 H80 Z"/>
-      <path fill="currentColor" d="M82 20.5 L83 16.5 H86 L87 20.5 Z"/>
-      <path fill="currentColor" d="M87 19 H91 L92 20.5 V26 L91 27.5 H87 Z"/>
-      <path fill="currentColor" d="M30 31.5 H46 L48.5 34 V42 L46 44 H32 L30 42 Z"/>
-      <path fill="currentColor" d="M23.5 31 H29.5 L28.5 35 L27 40.5 L23 41.5 L21.5 39.5 L23.5 34 Z"/>
-      <path fill="var(--weapon-accent)" d="M43 20 H51 L52 25 H43 Z"/>
-      <path fill="var(--weapon-accent)" d="M33.89 29.46 L36.55 27.36 L39.77 31.44 L37.11 33.54 Z"/>
-      <path fill="var(--weapon-accent)" d="M37.50 26.61 L39.78 24.81 L43.00 28.89 L40.72 30.69 Z"/>
-      <path fill="var(--weapon-accent)" d="M40.73 24.06 L43.39 21.96 L46.61 26.04 L43.95 28.14 Z"/>
-      <rect x="32.5" y="35.5" width="8" height="4.5" rx="1" fill="var(--weapon-accent)"/>
-      <path fill="var(--weapon-accent)" d="M87.5 20.5 H90.5 L91.5 23.5 L90.5 26.5 H87.5 L88.8 23.5 Z"/>
+      <g fill="currentColor">
+        <path fill-rule="evenodd" d="M3 20 L8 15 H21 V31 H8 L3 27 Z M8 20 H16 V26 H8 Z"/>
+        <rect x="20" y="15" width="40" height="14"/>
+        <rect x="26" y="9" width="25" height="6"/>
+        <rect x="43" y="12" width="8" height="4"/>
+        <rect x="27" y="29" width="19" height="12"/>
+        <rect x="59" y="16" width="22" height="12"/>
+        <rect x="81" y="19" width="8" height="5"/>
+        <rect x="89" y="15" width="4" height="12"/>
+        <polygon points="67,28 70,28 67,44 64,44"/>
+        <polygon points="76,28 79,28 83,44 80,44"/>
+        <polygon points="50,29 57,29 56,40 49,40"/>
+        <rect x="35" y="5" width="14" height="3"/>
+        <rect x="36" y="8" width="3" height="4"/>
+        <rect x="45" y="8" width="3" height="4"/>
+      </g>
+      <g fill="var(--weapon-accent)">
+        <rect x="31" y="31" width="11" height="7"/>
+        <rect x="62" y="19" width="3" height="3"/>
+        <rect x="68" y="19" width="3" height="3"/>
+        <rect x="74" y="19" width="3" height="3"/>
+        <rect x="90" y="17" width="2" height="3"/>
+        <rect x="90" y="23" width="2" height="3"/>
+      </g>
     `,
   },
-  'm14-ebr': {
+  'k11-longbow': {
     accent: '#ffd27d',
     body: `
-      <path fill="currentColor" fill-rule="evenodd" d="M4 18 L8 15.5 H25 L31 17.5 L32 20 V29 L28 31.5 L10 32.5 L5 30.5 L4 26 Z M8 20 H14 V26 L8 29 Z M18 20 H26 L28 23 V26 L24 28.5 H18 Z"/>
-      <path fill="currentColor" d="M8 15.5 L10 11.5 H21 L24 13.5 L25 16.5 H8 Z"/>
-      <path fill="currentColor" d="M30 18 L34 16.5 H55 L58 19 V25.5 L56 28 L55 31 H32 L30 28 Z"/>
-      <path fill="currentColor" d="M30 9 L33 7.5 H37 L39 9 V15 L37 16.5 H33 L30 15 Z"/>
-      <rect x="37" y="9.5" width="15" height="5.5" fill="currentColor"/>
-      <path fill="currentColor" d="M50 7 H56 L58 9 V15 L56 17 H50 Z"/>
-      <rect x="38" y="14.5" width="3" height="4" fill="currentColor"/>
-      <rect x="47" y="14.5" width="3" height="4" fill="currentColor"/>
-      <path fill="currentColor" d="M32 30 H39 L37.5 34 L36 41 L31.5 41.5 L30 39.5 L32 34 Z"/>
-      <path fill="currentColor" fill-rule="evenodd" d="M38.5 29.5 H46.5 V36.5 H38.5 Z M41 32 H44 V34 H41 Z"/>
-      <path fill="currentColor" d="M45 29.5 H54 L55.5 42.5 H46.5 Z"/>
-      <rect x="58" y="22" width="28" height="3.5" fill="currentColor"/>
-      <path fill="currentColor" d="M62 25.5 H80 L82 27 L80 29 H62 Z"/>
-      <path fill="currentColor" d="M78 21.5 H82 L83 23 V29.5 H78 Z"/>
-      <path fill="currentColor" d="M85 19.5 H91 L92 21 V26 L91 27.5 H85 Z"/>
-      <circle cx="54.9" cy="12" r="2.8" fill="var(--weapon-accent)"/>
-      <rect x="41.5" y="5.5" width="5" height="4" rx="1" fill="var(--weapon-accent)"/>
-      <path fill="var(--weapon-accent)" d="M46 20 H53 L54 24 H46 Z"/>
-      <path fill="var(--weapon-accent)" d="M47 36 H54.6 L55 40 H47.6 Z"/>
-      <path fill="var(--weapon-accent)" d="M86 20.5 H90 L91.2 23.5 L90 26.5 H86 L87.5 23.5 Z"/>
+      <g fill="currentColor">
+        <path fill-rule="evenodd" d="M4 18 H26 V31 H19 L14 36 H7 L4 32 Z M10 22 H18 V27 H10 Z"/>
+        <rect x="8" y="14" width="12" height="3"/>
+        <rect x="24" y="16" width="27" height="11"/>
+        <rect x="51" y="20" width="39" height="3"/>
+        <rect x="88" y="16" width="5" height="11"/>
+        <rect x="29" y="7" width="30" height="7"/>
+        <rect x="26" y="8" width="3" height="5"/>
+        <rect x="32" y="14" width="4" height="3"/>
+        <rect x="51" y="14" width="4" height="3"/>
+        <polygon points="33,27 44,27 42,39 32,39"/>
+        <polygon points="24,27 31,27 29,39 23,39"/>
+      </g>
+      <g fill="var(--weapon-accent)">
+        <rect x="54" y="9" width="4" height="3"/>
+        <rect x="8" y="18" width="3" height="4"/>
+        <rect x="62" y="19" width="4" height="3"/>
+        <polygon points="33,37 42,37 41.5,39 33,39"/>
+        <rect x="89" y="18" width="2" height="3"/>
+        <rect x="89" y="23" width="2" height="3"/>
+      </g>
     `,
   },
-  'm242': {
+  'k20-bulwark': {
     accent: '#ffd27d',
     body: `
-      <circle cx="18" cy="24" r="11.5" fill="currentColor"/>
-      <path fill="currentColor" d="M23 17 L28 13 H52 L58 15.5 L60 19.5 V28 L56 32.5 H30 L23 28.5 Z"/>
-      <path fill="currentColor" d="M28 10.5 H46 L50 13 V15.5 H28 Z"/>
-      <path fill="currentColor" d="M34 6.5 H43 L46 9 V13.5 H34 Z"/>
-      <path fill="currentColor" d="M58 18.5 H66 L68 19.5 H84 V27.5 H68 L66 29.5 H58 Z"/>
-      <path fill="currentColor" fill-rule="evenodd" d="M82 16.5 H90 L92 18.5 V29 L90 31 H82 Z M84.5 18.5 H89.5 V21 H84.5 Z M84.5 26 H89.5 V28.5 H84.5 Z"/>
-      <path fill="currentColor" d="M32 31.5 H54 L56 34.5 L52 37.5 H34 L30 34.5 Z"/>
-      <path fill="currentColor" d="M39 37.5 H47 L48.5 42 H37.5 Z"/>
-      <path fill="currentColor" d="M34 41.5 H52 L54 44 H32 Z"/>
-      <circle cx="18" cy="24" r="4.2" fill="var(--weapon-accent)"/>
-      <circle cx="42.5" cy="9.5" r="2.3" fill="var(--weapon-accent)"/>
-      <path fill="var(--weapon-accent)" d="M41.5 18.5 H50.5 L51.5 24 H41.5 Z"/>
-      <path fill="var(--weapon-accent)" d="M84.5 21 H88.5 L90.5 23.5 L88.5 26 H84.5 L86.5 23.5 Z"/>
+      <g fill="currentColor">
+        <rect x="6" y="36" width="30" height="5"/>
+        <polygon points="15,30 33,30 36,36 12,36"/>
+        <rect x="14" y="16" width="42" height="14"/>
+        <rect x="22" y="9" width="20" height="7"/>
+        <rect x="34" y="5" width="16" height="3"/>
+        <rect x="36" y="8" width="3" height="4"/>
+        <rect x="48" y="8" width="3" height="4"/>
+        <rect x="5" y="23" width="12" height="13"/>
+        <rect x="17" y="27" width="7" height="4"/>
+        <rect x="56" y="17" width="16" height="12"/>
+        <rect x="72" y="20" width="16" height="6"/>
+        <rect x="88" y="16" width="5" height="13"/>
+      </g>
+      <g fill="var(--weapon-accent)">
+        <rect x="7" y="25" width="8" height="7"/>
+        <rect x="58" y="19" width="3" height="3"/>
+        <rect x="64" y="19" width="3" height="3"/>
+        <rect x="70" y="19" width="3" height="3"/>
+        <rect x="89" y="18" width="2" height="3"/>
+        <rect x="89" y="24" width="2" height="3"/>
+      </g>
+    `,
+  },
+  'r12-cinder': {
+    accent: '#ffd27d',
+    body: `
+      <g fill="currentColor">
+        <path fill-rule="evenodd" d="M3 18 H18 V31 H9 L3 26 Z M8 21 H14 V26 H8 Z"/>
+        <rect x="17" y="16" width="30" height="12"/>
+        <rect x="42" y="13" width="27" height="3"/>
+        <rect x="42" y="17" width="25" height="10"/>
+        <rect x="67" y="20" width="23" height="5"/>
+        <rect x="82" y="14" width="4" height="12"/>
+        <rect x="90" y="17" width="3" height="11"/>
+        <polygon points="24,28 36,28 33,43 22,43"/>
+        <polygon points="39,28 46,28 44,40 38,40"/>
+        <rect x="26" y="12" width="10" height="4"/>
+      </g>
+      <g fill="var(--weapon-accent)">
+        <rect x="46" y="19" width="5" height="3"/>
+        <rect x="54" y="19" width="5" height="3"/>
+        <polygon points="25,33 34,33 33,37 24,36"/>
+        <rect x="29" y="14" width="4" height="2"/>
+      </g>
+    `,
+  },
+  'r6-grinder': {
+    accent: '#ffd27d',
+    body: `
+      <g fill="currentColor">
+        <path fill-rule="evenodd" d="M3 19 L7 15 H20 V31 H8 L3 27 Z M7 20 H15 V26 H7 Z"/>
+        <rect x="18" y="15" width="38" height="14"/>
+        <rect x="24" y="8" width="26" height="7"/>
+        <rect x="33" y="5" width="12" height="3"/>
+        <rect x="56" y="16" width="16" height="12"/>
+        <rect x="72" y="19" width="18" height="5"/>
+        <rect x="89" y="16" width="4" height="11"/>
+        <rect x="18" y="29" width="17" height="12"/>
+        <rect x="35" y="31" width="8" height="3"/>
+        <rect x="35" y="36" width="8" height="3"/>
+        <polygon points="49,29 56,29 55,40 48,40"/>
+        <polygon points="63,28 66,28 64,44 61,44"/>
+        <polygon points="73,28 76,28 80,44 77,44"/>
+      </g>
+      <g fill="var(--weapon-accent)">
+        <rect x="20" y="31" width="12" height="7"/>
+        <rect x="38" y="10" width="6" height="3"/>
+        <rect x="59" y="19" width="3" height="3"/>
+        <rect x="65" y="19" width="3" height="3"/>
+        <rect x="71" y="19" width="3" height="3"/>
+        <rect x="90" y="18" width="2" height="3"/>
+        <rect x="90" y="24" width="2" height="3"/>
+      </g>
+    `,
+  },
+  'r4-breacher': {
+    accent: '#ffd27d',
+    body: `
+      <g fill="currentColor">
+        <path fill-rule="evenodd" d="M4 16 H22 V29 H12 L5 25 Z M9 19 H16 V24 H9 Z"/>
+        <rect x="20" y="16" width="27" height="12"/>
+        <rect x="46" y="17" width="42" height="5"/>
+        <rect x="87" y="14" width="5" height="12"/>
+        <rect x="46" y="24" width="36" height="4"/>
+        <rect x="57" y="20" width="15" height="8"/>
+        <polygon points="42,28 49,28 47,40 41,40"/>
+        <rect x="25" y="12" width="16" height="3"/>
+      </g>
+      <g fill="var(--weapon-accent)">
+        <rect x="59" y="22" width="3" height="4"/>
+        <rect x="64" y="22" width="3" height="4"/>
+        <rect x="69" y="22" width="3" height="4"/>
+        <rect x="34" y="25" width="7" height="3"/>
+        <rect x="88" y="16" width="2" height="8"/>
+      </g>
+    `,
+  },
+  'r8-vulture': {
+    accent: '#ffd27d',
+    body: `
+      <g fill="currentColor">
+        <path fill-rule="evenodd" d="M4 18 H25 V31 H18 L14 36 H7 L4 31 Z M9 22 H17 V27 H9 Z"/>
+        <rect x="24" y="16" width="25" height="10"/>
+        <rect x="49" y="20" width="40" height="3"/>
+        <rect x="88" y="17" width="5" height="9"/>
+        <rect x="30" y="7" width="29" height="7"/>
+        <rect x="27" y="8" width="3" height="5"/>
+        <rect x="33" y="14" width="4" height="3"/>
+        <rect x="51" y="14" width="4" height="3"/>
+        <polygon points="34,26 44,26 42,38 33,38"/>
+        <polygon points="25,26 32,26 30,38 24,38"/>
+        <rect x="8" y="14" width="12" height="3"/>
+      </g>
+      <g fill="var(--weapon-accent)">
+        <rect x="54" y="9" width="4" height="3"/>
+        <rect x="8" y="18" width="3" height="4"/>
+        <polygon points="34,36 42,36 41.5,38 34,38"/>
+        <rect x="62" y="19" width="4" height="3"/>
+        <rect x="89" y="19" width="2" height="3"/>
+      </g>
+    `,
+  },
+  'r5-wasp': {
+    accent: '#ffd27d',
+    body: `
+      <g fill="currentColor">
+        <rect x="2" y="15" width="3" height="16"/>
+        <rect x="5" y="17" width="8" height="3"/>
+        <rect x="5" y="26" width="8" height="3"/>
+        <polygon points="5,17 8,17 12,26 9,26"/>
+        <rect x="12" y="16" width="34" height="11"/>
+        <rect x="20" y="8" width="17" height="7"/>
+        <rect x="46" y="16" width="19" height="9"/>
+        <rect x="65" y="19" width="21" height="5"/>
+        <rect x="86" y="16" width="5" height="11"/>
+        <polygon points="24,27 35,27 33,41 23,41"/>
+        <polygon points="38,27 45,27 43,39 37,39"/>
+        <polygon points="50,25 56,25 54,35 49,35"/>
+      </g>
+      <g fill="var(--weapon-accent)">
+        <rect x="32" y="10" width="4" height="3"/>
+        <rect x="48" y="18" width="4" height="3"/>
+        <rect x="54" y="18" width="4" height="3"/>
+        <polygon points="24,38 33,38 32.5,41 24,41"/>
+        <rect x="87" y="18" width="2" height="3"/>
+      </g>
     `,
   },
 });

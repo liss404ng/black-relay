@@ -5,6 +5,8 @@ import { drawUnitPlate, unitCardMetrics } from './unitCards.js';
 const TW = 88;
 const TH = 44;
 const HZ = 18;
+const MIN_ZOOM = 0.1;
+const MAX_ZOOM = 2.2;
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -88,6 +90,9 @@ export class IsometricRenderer {
     this.time = performance.now();
     this.camera = { zoom: 1, originX: 0, originY: 0 };
     this._framed = false;
+    this._manualView = false;
+    this.viewRotation = 0;
+    this.viewAngle = 0;
     this.highlight = {
       move: [],
       climb: [],
@@ -172,6 +177,10 @@ export class IsometricRenderer {
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (!wasFramed) {
         this.fit();
+      } else if (this.viewAngle && !this._manualView) {
+        // Rotated overview framing has a different bounding box. Refit while
+        // the player has not taken manual control of zoom/pan.
+        this.fit();
       } else {
         // HUD updates can change the canvas by a few pixels between rounds.
         // Keep the player's current zoom and recenter on the same world point
@@ -200,15 +209,17 @@ export class IsometricRenderer {
     const usableH = this.height - padTop - padBottom;
     const fitZoom = clamp(
       Math.min(usableW / (maxX - minX), usableH / (maxY - minY)),
-      0.2,
+      MIN_ZOOM,
       1.45,
     );
-    const zoom = clamp(fitZoom * 1.07, 0.2, 1.45);
+    const zoom = clamp(fitZoom * 1.07, MIN_ZOOM, 1.45);
     this.camera.zoom = zoom;
     this.camera.originX = this.width / 2 - ((minX + maxX) / 2) * zoom;
     this.camera.originY =
       padTop + usableH / 2 - ((minY + maxY) / 2) * zoom;
     this._framed = true;
+    this._manualView = false;
+    this._fitRotatedBounds();
   }
 
   resetView() {
@@ -217,19 +228,155 @@ export class IsometricRenderer {
   }
 
   pan(dx, dy) {
+    this._manualView = true;
     this.camera.originX += dx;
     this.camera.originY += dy;
   }
 
   zoomAt(screenX, screenY, factor) {
     const oldZoom = this.camera.zoom;
-    const nextZoom = clamp(oldZoom * factor, 0.2, 2.2);
+    const nextZoom = clamp(oldZoom * factor, MIN_ZOOM, MAX_ZOOM);
     if (nextZoom === oldZoom) return;
     const worldX = (screenX - this.camera.originX) / oldZoom;
     const worldY = (screenY - this.camera.originY) / oldZoom;
     this.camera.zoom = nextZoom;
     this.camera.originX = screenX - worldX * nextZoom;
     this.camera.originY = screenY - worldY * nextZoom;
+    this._manualView = true;
+  }
+
+  mapCenterScreen() {
+    const { width, height } = this.level.map;
+    return this.project((width - 1) / 2, (height - 1) / 2);
+  }
+
+  // A yaw around the vertical axis is an affine map of the ground plane. It
+  // keeps the board flat on the table instead of rolling the camera.
+  groundTransform() {
+    if (this._groundMatrixAngle === this.viewAngle) return this._groundMatrix;
+    const cos = Math.cos(this.viewAngle);
+    const sin = Math.sin(this.viewAngle);
+    const ax = TW / 2;
+    const ay = TH / 2;
+    const bx = -TW / 2;
+    const by = TH / 2;
+    // Screen-space basis after the grid yaw.
+    const ax2 = (TW / 2) * (cos - sin);
+    const ay2 = (TH / 2) * (cos + sin);
+    const bx2 = (TW / 2) * (-sin - cos);
+    const by2 = (TH / 2) * (cos - sin);
+    const det = ax * by - bx * ay;
+    this._groundMatrix = {
+      a: (ax2 * by - bx2 * ay) / det,
+      b: (bx2 * ax - ax2 * bx) / det,
+      c: (ay2 * by - by2 * ay) / det,
+      d: (by2 * ax - ay2 * bx) / det,
+    };
+    this._groundMatrixAngle = this.viewAngle;
+    return this._groundMatrix;
+  }
+
+  rotateAround(point, pivot, angle) {
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
+    const dx = point.x - pivot.x;
+    const dy = point.y - pivot.y;
+    return {
+      x: pivot.x + dx * cos - dy * sin,
+      y: pivot.y + dx * sin + dy * cos,
+    };
+  }
+
+  viewPoint(point) {
+    if (!this.viewAngle) return { x: point.x, y: point.y };
+    const pivot = this.mapCenterScreen();
+    const t = this.groundTransform();
+    const dx = point.x - pivot.x;
+    const dy = point.y - pivot.y;
+    return {
+      x: pivot.x + t.a * dx + t.b * dy,
+      y: pivot.y + t.c * dx + t.d * dy,
+    };
+  }
+
+  unviewPoint(point) {
+    if (!this.viewAngle) return { x: point.x, y: point.y };
+    const pivot = this.mapCenterScreen();
+    const t = this.groundTransform();
+    const det = t.a * t.d - t.b * t.c;
+    const dx = point.x - pivot.x;
+    const dy = point.y - pivot.y;
+    return {
+      x: pivot.x + (t.d * dx - t.b * dy) / det,
+      y: pivot.y + (-t.c * dx + t.a * dy) / det,
+    };
+  }
+
+  applyViewRotation(ctx) {
+    if (!this.viewAngle) return;
+    const pivot = this.mapCenterScreen();
+    const t = this.groundTransform();
+    ctx.translate(pivot.x, pivot.y);
+    ctx.transform(t.a, t.c, t.b, t.d, 0, 0);
+    ctx.translate(-pivot.x, -pivot.y);
+  }
+
+  // The ground is yawed, but physical verticals must remain screen-vertical.
+  // Return the inverse-mapped screen "down" vector used by wall extrusion.
+  screenUp(distance) {
+    const t = this.groundTransform();
+    const det = t.a * t.d - t.b * t.c;
+    return {
+      x: (-t.b * distance) / det,
+      y: (t.a * distance) / det,
+    };
+  }
+
+  _fitRotatedBounds() {
+    if (!this.viewAngle) return;
+    const pivot = this.mapCenterScreen();
+    const rotated = this.boardCorners().map((point) => this.viewPoint(point));
+    const xs = rotated.map((point) => point.x);
+    const ys = rotated.map((point) => point.y);
+    const minX = Math.min(...xs);
+    const maxX = Math.max(...xs);
+    const minY = Math.min(...ys);
+    const maxY = Math.max(...ys);
+    const padX = Math.max(8, this.width * 0.012);
+    const padTop = Math.max(64, this.height * 0.09);
+    const padBottom = Math.max(64, this.height * 0.1);
+    const availableW = Math.max(1, this.width - padX * 2);
+    const availableH = Math.max(1, this.height - padTop - padBottom);
+    const scale = Math.min(
+      1,
+      availableW / Math.max(1, maxX - minX),
+      availableH / Math.max(1, maxY - minY),
+    );
+    if (scale >= 0.999) return;
+    this.camera.zoom = clamp(this.camera.zoom * scale, MIN_ZOOM, MAX_ZOOM);
+    this.camera.originX = pivot.x - (pivot.x - this.camera.originX) * scale;
+    this.camera.originY = pivot.y - (pivot.y - this.camera.originY) * scale;
+  }
+
+  rotate(direction = 1) {
+    // Quarter turns keep the isometric read. A 45-degree yaw aligns the grid
+    // with the screen and flattens the city into a top-down plan.
+    const step = direction < 0 ? -2 : 2;
+    this.viewRotation = (this.viewRotation + step + 8) % 8;
+    this.viewAngle = (this.viewRotation * Math.PI) / 4;
+    this.sortTilesByDepth();
+    if (!this._manualView) {
+      this.fit();
+    }
+    this._framed = true;
+    return this.viewRotation;
+  }
+
+  sortTilesByDepth() {
+    const tiles = [...this.level.map.tiles.flat()];
+    const depth = (tile) => this.viewPoint(this.project(tile.x, tile.y, 0)).y;
+    this.tilesByDepth = tiles.sort((a, b) => depth(b) - depth(a));
+    this.tilesByDepthAsc = [...this.tilesByDepth].reverse();
   }
 
   get zoom() {
@@ -247,24 +394,47 @@ export class IsometricRenderer {
   }
 
   tileScreen(x, y) {
-    return this.project(x, y, this.tileElevation(x, y));
+    return this.localPoint(x, y, this.tileElevation(x, y));
   }
 
   cellScreen(cell) {
     if (!cell) return { x: 0, y: 0 };
-    return this.project(
+    return this.localPoint(
       cell.x,
       cell.y,
       cell.elevation ?? this.tileElevation(cell.x, cell.y),
     );
   }
 
+  localPoint(x, y, elevation = 0) {
+    const base = this.project(x, y, 0);
+    const up = this.screenUp(elevation * HZ * this.zoom);
+    return { x: base.x - up.x, y: base.y - up.y };
+  }
+
+  screenPoint(x, y, elevation = 0) {
+    const base = this.viewPoint(this.project(x, y, 0));
+    return { x: base.x, y: base.y - elevation * HZ * this.zoom };
+  }
+
   unitAnchor(target) {
-    const center = this.cellScreen(target);
+    const center = this.screenPoint(
+      target.x,
+      target.y,
+      target._render?.elevation ?? this.tileElevation(target.x, target.y),
+    );
     const s = this.zoom;
     if (target?.objective) return { x: center.x, y: center.y - 60 * s };
     if (target?.type?.objective) return { x: center.x, y: center.y - 60 * s };
     return { x: center.x, y: center.y - 29 * s };
+  }
+
+  screenBase(target, renderX, renderY) {
+    return this.screenPoint(
+      renderX ?? target.x,
+      renderY ?? target.y,
+      target._render?.elevation ?? this.tileElevation(target.x, target.y),
+    );
   }
 
   fxAnchor(target) {
@@ -333,6 +503,9 @@ export class IsometricRenderer {
   }
 
   cellAtScreen(screenX, screenY) {
+    const view = this.unviewPoint({ x: screenX, y: screenY });
+    screenX = view.x;
+    screenY = view.y;
     const hw = (TW / 2) * this.zoom;
     const hh = (TH / 2) * this.zoom;
     for (const tile of this.tilesByDepth) {
@@ -422,15 +595,20 @@ export class IsometricRenderer {
       shakeY = Math.cos(now * 0.17) * amp * 0.6;
     }
     ctx.translate(shakeX, shakeY);
+    this.applyViewRotation(ctx);
     this.drawBoardFrame(ctx);
     this.drawTiles(ctx);
-    this.drawMapLabels(ctx);
     this.drawHighlights(ctx, now);
+    ctx.restore();
+
+    // Cards, markers and effects are screen-space HUD layers. Draw them after
+    // the rotated ground so labels, props and cards remain upright.
+    this.drawProps(ctx, now);
     this.drawRoofMarkers(ctx, now);
-    this.drawDrawables(ctx, now);
+    this.drawMapLabels(ctx);
+    this.drawUnits(ctx, now);
     this.drawAttackPreview(ctx);
     this.effects.draw(ctx, now);
-    ctx.restore();
 
     this.drawWeather(ctx, now);
     this.drawChrome(ctx, now);
@@ -494,18 +672,22 @@ export class IsometricRenderer {
 
   boardCorners() {
     const { width, height } = this.level.map;
-    const hw = (TW / 2) * this.zoom;
-    const hh = (TH / 2) * this.zoom;
-    const a = this.project(0, 0);
-    const b = this.project(width - 1, 0);
-    const c = this.project(width - 1, height - 1);
-    const d = this.project(0, height - 1);
     return [
-      { x: a.x, y: a.y - hh },
-      { x: b.x + hw, y: b.y },
-      { x: c.x, y: c.y + hh },
-      { x: d.x - hw, y: d.y },
+      this.project(-0.5, -0.5),
+      this.project(width - 0.5, -0.5),
+      this.project(width - 0.5, height - 0.5),
+      this.project(-0.5, height - 0.5),
     ];
+  }
+
+  boardBounds() {
+    const points = this.boardCorners().map((point) => this.viewPoint(point));
+    return {
+      left: Math.min(...points.map((point) => point.x)),
+      top: Math.min(...points.map((point) => point.y)),
+      right: Math.max(...points.map((point) => point.x)),
+      bottom: Math.max(...points.map((point) => point.y)),
+    };
   }
 
   drawBoardFrame(ctx) {
@@ -582,6 +764,7 @@ export class IsometricRenderer {
 
     if (tile.elevation > 0) {
       const block = HZ * Math.max(1, tile.elevation) * this.zoom;
+      const up = this.screenUp(block);
       const left = { x: center.x - hw, y: center.y };
       const right = { x: center.x + hw, y: center.y };
       const bottom = { x: center.x, y: center.y + hh };
@@ -595,8 +778,8 @@ export class IsometricRenderer {
         ctx.beginPath();
         ctx.moveTo(left.x, left.y);
         ctx.lineTo(bottom.x, bottom.y);
-        ctx.lineTo(bottom.x + block * 0.2, bottom.y + block + 2);
-        ctx.lineTo(left.x, left.y + block);
+        ctx.lineTo(bottom.x + up.x, bottom.y + up.y + 2);
+        ctx.lineTo(left.x + up.x, left.y + up.y);
         ctx.closePath();
         ctx.fill();
 
@@ -604,8 +787,8 @@ export class IsometricRenderer {
         ctx.beginPath();
         ctx.moveTo(left.x, left.y);
         ctx.lineTo(bottom.x, bottom.y);
-        ctx.lineTo(bottom.x, bottom.y + block);
-        ctx.lineTo(left.x, left.y + block);
+        ctx.lineTo(bottom.x + up.x, bottom.y + up.y);
+        ctx.lineTo(left.x + up.x, left.y + up.y);
         ctx.closePath();
         ctx.fill();
       }
@@ -615,8 +798,8 @@ export class IsometricRenderer {
         ctx.beginPath();
         ctx.moveTo(bottom.x, bottom.y);
         ctx.lineTo(right.x, right.y);
-        ctx.lineTo(right.x, right.y + block);
-        ctx.lineTo(bottom.x, bottom.y + block);
+        ctx.lineTo(right.x + up.x, right.y + up.y);
+        ctx.lineTo(bottom.x + up.x, bottom.y + up.y);
         ctx.closePath();
         ctx.fill();
       }
@@ -630,8 +813,8 @@ export class IsometricRenderer {
             const wy = lerp(left.y, bottom.y, t);
             ctx.strokeStyle = `rgba(255, 210, 125, ${0.24 + index * 0.06})`;
             ctx.beginPath();
-            ctx.moveTo(wx, wy + block * 0.24);
-            ctx.lineTo(wx, wy + block * 0.48);
+            ctx.moveTo(wx + up.x * 0.24, wy + up.y * 0.24);
+            ctx.lineTo(wx + up.x * 0.48, wy + up.y * 0.48);
             ctx.stroke();
           }
           if (exposedRight) {
@@ -639,8 +822,8 @@ export class IsometricRenderer {
             const wy = lerp(bottom.y, right.y, t);
             ctx.strokeStyle = `rgba(125, 233, 255, ${0.18 + index * 0.05})`;
             ctx.beginPath();
-            ctx.moveTo(wx, wy + block * 0.3);
-            ctx.lineTo(wx, wy + block * 0.55);
+            ctx.moveTo(wx + up.x * 0.3, wy + up.y * 0.3);
+            ctx.lineTo(wx + up.x * 0.55, wy + up.y * 0.55);
             ctx.stroke();
           }
         }
@@ -649,12 +832,12 @@ export class IsometricRenderer {
           ctx.strokeStyle = `rgba(125, 233, 255, ${ratio === 0.3 ? 0.26 : 0.17})`;
           ctx.beginPath();
           if (exposedLeft) {
-            ctx.moveTo(left.x, left.y + block * ratio);
-            ctx.lineTo(bottom.x, bottom.y + block * ratio);
+            ctx.moveTo(left.x + up.x * ratio, left.y + up.y * ratio);
+            ctx.lineTo(bottom.x + up.x * ratio, bottom.y + up.y * ratio);
           }
           if (exposedRight) {
-            ctx.moveTo(bottom.x, bottom.y + block * ratio);
-            ctx.lineTo(right.x, right.y + block * ratio);
+            ctx.moveTo(bottom.x + up.x * ratio, bottom.y + up.y * ratio);
+            ctx.lineTo(right.x + up.x * ratio, right.y + up.y * ratio);
           }
           ctx.stroke();
         }
@@ -667,12 +850,12 @@ export class IsometricRenderer {
       ctx.lineWidth = 1.1;
       ctx.beginPath();
       if (exposedLeft) {
-        ctx.moveTo(left.x, left.y + block);
-        ctx.lineTo(bottom.x, bottom.y + block);
+        ctx.moveTo(left.x + up.x, left.y + up.y);
+        ctx.lineTo(bottom.x + up.x, bottom.y + up.y);
       }
       if (exposedRight) {
-        ctx.moveTo(bottom.x, bottom.y + block);
-        ctx.lineTo(right.x, right.y + block);
+        ctx.moveTo(bottom.x + up.x, bottom.y + up.y);
+        ctx.lineTo(right.x + up.x, right.y + up.y);
       }
       ctx.stroke();
     }
@@ -1362,11 +1545,11 @@ export class IsometricRenderer {
     if (tile.detail === 'lane-v' || tile.detail === 'lane-h') {
       const alongY = tile.detail === 'lane-v';
       const a = alongY
-        ? this.project(tile.x, tile.y - 0.44, elevation)
-        : this.project(tile.x - 0.44, tile.y, elevation);
+        ? this.localPoint(tile.x, tile.y - 0.44, elevation)
+        : this.localPoint(tile.x - 0.44, tile.y, elevation);
       const b = alongY
-        ? this.project(tile.x, tile.y + 0.44, elevation)
-        : this.project(tile.x + 0.44, tile.y, elevation);
+        ? this.localPoint(tile.x, tile.y + 0.44, elevation)
+        : this.localPoint(tile.x + 0.44, tile.y, elevation);
       ctx.strokeStyle = 'rgba(255, 210, 125, 0.48)';
       ctx.lineWidth = Math.max(1.1, 1.5 * this.zoom);
       ctx.setLineDash([8 * this.zoom, 7 * this.zoom]);
@@ -1380,8 +1563,8 @@ export class IsometricRenderer {
       ctx.lineWidth = Math.max(1.4, 2.4 * this.zoom);
       for (let index = -2; index <= 2; index += 1) {
         const offset = index * 0.12;
-        const a = this.project(tile.x - 0.28, tile.y + offset, elevation);
-        const b = this.project(tile.x + 0.28, tile.y + offset, elevation);
+        const a = this.localPoint(tile.x - 0.28, tile.y + offset, elevation);
+        const b = this.localPoint(tile.x + 0.28, tile.y + offset, elevation);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(b.x, b.y);
@@ -1422,7 +1605,7 @@ export class IsometricRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     for (const label of labels) {
-      const point = this.project(
+      const point = this.screenPoint(
         label.x,
         label.y,
         label.elevation ?? 0,
@@ -1577,7 +1760,11 @@ export class IsometricRenderer {
     for (const tile of this.level.map.tiles.flat()) {
       const access = tile.roofAccess;
       if (!access) continue;
-      const center = this.tileScreen(tile.x, tile.y);
+      const center = this.screenPoint(
+        tile.x,
+        tile.y,
+        this.tileElevation(tile.x, tile.y),
+      );
       const pulse = 0.5 + Math.sin(now * 0.003 + tile.x * 0.7 + tile.y) * 0.5;
       const active = activeCells.some(
         (cell) => cell.x === tile.x && cell.y === tile.y,
@@ -1673,12 +1860,11 @@ export class IsometricRenderer {
     ctx.restore();
   }
 
-  drawDrawables(ctx, now) {
-    const drawables = [];
+  drawProps(ctx, now) {
+    const props = [];
     for (const tile of this.level.map.tiles.flat()) {
       if (tile.prop) {
-        drawables.push({
-          kind: 'prop',
+        props.push({
           tile,
           x: tile.x,
           y: tile.y,
@@ -1686,6 +1872,12 @@ export class IsometricRenderer {
         });
       }
     }
+    props.sort((a, b) => a.depth - b.depth);
+    for (const item of props) this.drawProp(ctx, item.tile, now);
+  }
+
+  drawUnits(ctx, now) {
+    const units = [];
     if (this.battle) {
       for (const unit of this.battle.units) {
         if (!unit.alive) continue;
@@ -1694,8 +1886,7 @@ export class IsometricRenderer {
           y: unit.y,
           elevation: this.tileElevation(unit.x, unit.y),
         };
-        drawables.push({
-          kind: 'unit',
+        units.push({
           unit,
           x: render.x,
           y: render.y,
@@ -1703,15 +1894,16 @@ export class IsometricRenderer {
         });
       }
     }
-    drawables.sort((a, b) => a.depth - b.depth || (a.kind === 'prop' ? -1 : 1));
-    for (const item of drawables) {
-      if (item.kind === 'prop') this.drawProp(ctx, item.tile, now);
-      else this.drawUnit(ctx, item.unit, now, item.x, item.y);
-    }
+    units.sort((a, b) => a.depth - b.depth);
+    for (const item of units) this.drawUnit(ctx, item.unit, now, item.x, item.y);
   }
 
   drawProp(ctx, tile, now) {
-    const center = this.tileScreen(tile.x, tile.y);
+    const center = this.screenPoint(
+      tile.x,
+      tile.y,
+      this.tileElevation(tile.x, tile.y),
+    );
     // Keep street furniture legible at the overview zoom. The map is designed
     // as a tactical projection, not a literal architectural model.
     const s = Math.max(this.zoom, 0.58);
@@ -2634,11 +2826,7 @@ export class IsometricRenderer {
   }
 
   drawUnit(ctx, unit, now, renderX, renderY) {
-    const base = this.project(
-      renderX ?? unit.x,
-      renderY ?? unit.y,
-      unit._render?.elevation ?? this.tileElevation(unit.x, unit.y),
-    );
+    const base = this.screenBase(unit, renderX, renderY);
     if (unit.objective) {
       this.drawBeacon(ctx, unit, base, now);
       return;
@@ -3284,11 +3472,18 @@ export class IsometricRenderer {
     );
 
     if (!compact) {
-      this.label(ctx, `ZOOM ${Math.round(this.zoom * 100)}%`, width - 24, 24, {
-        size: 8,
-        color: 'rgba(155, 255, 201, 0.65)',
-        align: 'right',
-      });
+      const heading = String((this.viewRotation * 45) % 360).padStart(3, '0');
+      this.label(
+        ctx,
+        `ZOOM ${Math.round(this.zoom * 100)}% // HDG ${heading}°`,
+        width - 24,
+        24,
+        {
+          size: 8,
+          color: 'rgba(155, 255, 201, 0.65)',
+          align: 'right',
+        },
+      );
     }
     this.drawCompass(ctx, width - 32, 53, now);
 

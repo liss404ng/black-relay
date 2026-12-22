@@ -69,6 +69,15 @@ const MARKS = {
   zoom_out: `
     <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" d="M2 10V2h8M22 2h8v8M30 22v8h-8M10 30H2v-8"/>
     <path d="M9 14h14v4H9z"/>`,
+
+  // View rotation controls: a clipped orbit arrow, not a reload loop.
+  rotate_left: `
+    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" d="M26.5 18a10.5 10.5 0 1 1-3.1-8.3"/>
+    <path d="M22 2.5 30 9l-9 2.2z"/>`,
+
+  rotate_right: `
+    <path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square" d="M5.5 18a10.5 10.5 0 1 0 3.1-8.3"/>
+    <path d="M10 2.5 2 9l9 2.2z"/>`,
 };
 
 // ROLE MARKS / VOL.1 — the personnel and bioform counterpart to FIELD MARKS.

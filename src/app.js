@@ -109,6 +109,7 @@ class BlackRelayApp {
       inspect: (id) => this.inspectUnit(id),
       popover: (id, anchor = null) => this.showUnitPopover(id, anchor),
       mode: (mode) => this.setMode(mode),
+      rotate: (direction) => this.rotateView(direction),
       overwatch: () => this.performOverwatch(),
       brace: () => this.performBrace(),
       ascend: (x, y) => this.performRoofMove('ascend', x == null ? null : { x, y }),
@@ -513,6 +514,9 @@ class BlackRelayApp {
     if (view === 'fit') {
       this.renderer.resetView();
       this.audio.click();
+    } else if (view === 'rotate-left' || view === 'rotate-right') {
+      this.rotateView(view === 'rotate-left' ? -1 : 1);
+      return;
     } else if (view === 'in') {
       this.renderer.zoomAt(this.renderer.width / 2, this.renderer.height / 2, 1.18);
     } else if (view === 'out') {
@@ -520,6 +524,15 @@ class BlackRelayApp {
     }
     this.refreshHover();
     this.syncHighlights();
+  }
+
+  rotateView(direction) {
+    if (!this.renderer) return;
+    this.renderer.rotate(direction);
+    this.hud.hideUnitPopover();
+    this.lastUnitClick = null;
+    this.audio.click();
+    this.refreshHover();
   }
 
   handleMapClick(x, y, anchor = null) {
@@ -1270,7 +1283,16 @@ class BlackRelayApp {
       return;
     }
 
-    if (isForm) return;
+    if (isForm) {
+      const textEntry =
+        target instanceof HTMLElement &&
+        target.closest('input, textarea, select, [contenteditable]');
+      if (!textEntry && (key === 'q' || key === 'e')) {
+        this.rotateView(key === 'q' ? -1 : 1);
+        event.preventDefault();
+      }
+      return;
+    }
 
     if (key === 'h' || key === '?') {
       this.hud.showHelp();
@@ -1292,6 +1314,12 @@ class BlackRelayApp {
       return;
     }
 
+    if (key === 'q' || key === 'e') {
+      this.rotateView(key === 'q' ? -1 : 1);
+      event.preventDefault();
+      return;
+    }
+
     if (key === 'r') {
       void this.performReload();
       event.preventDefault();
@@ -1308,7 +1336,7 @@ class BlackRelayApp {
       event.preventDefault();
       return;
     }
-    if (key === 'e') {
+    if (key === 'a') {
       this.setMode('ability');
       event.preventDefault();
       return;

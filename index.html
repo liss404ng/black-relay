@@ -148,6 +148,12 @@
               <span class="field-sub">战术投影 // 2.5D</span>
             </div>
             <div class="view-controls">
+              <button class="tool-btn compact" data-view="rotate-left" type="button" title="逆时针转向 90° (Q)" aria-label="逆时针转向 90 度" aria-keyshortcuts="Q">
+                <span class="view-glyph" data-icon="rotate_left"></span>
+              </button>
+              <button class="tool-btn compact" data-view="rotate-right" type="button" title="顺时针转向 90° (E)" aria-label="顺时针转向 90 度" aria-keyshortcuts="E">
+                <span class="view-glyph" data-icon="rotate_right"></span>
+              </button>
               <button class="tool-btn compact" data-view="out" type="button" title="缩小">
                 <span class="view-glyph" data-icon="zoom_out"></span>
               </button>
@@ -167,7 +173,7 @@
             <div class="map-corner bottom-left" aria-hidden="true"></div>
             <div class="map-corner bottom-right" aria-hidden="true"></div>
             <div class="map-stamp">CLASSIFIED // 绝密</div>
-            <div class="map-hint" id="map-hint">拖拽平移 · 滚轮缩放 · 点击单位下达指令</div>
+            <div class="map-hint" id="map-hint">拖拽平移 · 滚轮缩放 · Q/E 转向 90° · 点击单位下达指令</div>
             <div class="turn-banner" id="turn-banner" aria-live="polite"></div>
             <div class="map-shade" aria-hidden="true"></div>
           </div>
@@ -184,7 +190,7 @@
                 <span class="mode-glyph" data-icon="attack"></span>攻击<span class="key">F</span>
               </button>
               <button class="mode-btn" data-mode="ability" type="button">
-                <span class="mode-glyph" data-icon="ability"></span>技能<span class="key">E</span>
+                <span class="mode-glyph" data-icon="ability"></span>技能<span class="key">A</span>
               </button>
             </div>
             <button class="end-turn-btn" id="btn-end-turn" type="button">
@@ -450,7 +456,8 @@
             <dl class="key-list">
               <dt><kbd>M</kbd></dt><dd>移动模式：点击高亮格移动；相邻金色屋顶标记可上楼，楼顶青色街格可下楼（各耗 1 AP，视作本回合移动）。</dd>
               <dt><kbd>F</kbd></dt><dd>攻击模式：点击射程内敌军开火。每单位每回合仅可开火一次。</dd>
-              <dt><kbd>E</kbd></dt><dd>技能模式：火控标记、压制射击或定点狙杀。</dd>
+              <dt><kbd>A</kbd></dt><dd>技能模式：火控标记、压制射击或定点狙杀。</dd>
+              <dt><kbd>Q</kbd><kbd>E</kbd></dt><dd>地图逆时针 / 顺时针转向 90°，可在四个方位间循环。</dd>
               <dt><kbd>R</kbd></dt><dd>为选中单位换弹：消耗 1 AP，从备弹补满当前弹匣。</dd>
               <dt><kbd>左键</kbd></dt><dd>单击小队卡片、头像或地图单位即可选中；再次单击不会弹出速览。</dd>
               <dt><kbd>双击</kbd></dt><dd>双击地图单位、小队卡片或头像，在地图旁弹出单位速览；点击空白处或按 Esc 关闭。</dd>

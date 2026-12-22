@@ -24,6 +24,8 @@
  * angular emblem instead of an empty card face.
  */
 
+import { drawUnitSprite, unitSpriteStage } from './unitSprites.js';
+
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
 const FONT_MONO = '"Share Tech Mono", "Cascadia Mono", Consolas, monospace';
@@ -212,6 +214,12 @@ export const CARD_TYPE_VARIANTS = Object.freeze({
   ash_breacher: 'breacher',
   ash_marksman: 'marksman',
   ash_gunner: 'gunner',
+  lark: 'support',
+  lynx: 'recon',
+  marten: 'command',
+  ash_shieldbearer: 'armor',
+  ash_lancer: 'marksman',
+  ash_raider: 'militia',
   // Legacy rift-brood types still render through the ash-side silhouettes.
   riftclaw: 'militia',
   spitter: 'marksman',
@@ -1350,9 +1358,22 @@ export function drawUnitPlate(ctx, unit, base, now = 0, options = {}) {
   drawInterior(ctx, def, metrics);
   ctx.restore();
 
-  if (isAshUnit(unit)) {
+  const spriteDrawn = drawUnitSprite(
+    ctx,
+    unit,
+    unitSpriteStage(metrics),
+    {
+      selected: highlighted.selected,
+      inspected: highlighted.inspected,
+      marked: unit.marked > 0,
+      suppressed: unit.suppressed > 0,
+    },
+    now,
+  );
+
+  if (!spriteDrawn && isAshUnit(unit)) {
     drawAshEmblem(ctx, unit, def, metrics);
-  } else if (glyph) {
+  } else if (!spriteDrawn && glyph) {
     ctx.save();
     glyph(
       ctx,

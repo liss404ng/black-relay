@@ -552,7 +552,7 @@ export class Hud {
     this.dom.mapHint.textContent =
       phase === 'enemy'
         ? '敌军行动中 · 遥测回传 · 拖拽平移'
-        : '拖拽平移 · 滚轮缩放 · 单击选择单位 · 双击查看速览';
+        : '拖拽平移 · 滚轮缩放 · Q/E 转向 90° · 点击单位';
     if (this.popoverUnitId) {
       const live = battle.getUnitById(this.popoverUnitId);
       if (!live?.alive) {

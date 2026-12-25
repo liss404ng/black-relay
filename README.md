@@ -4,7 +4,7 @@
 
 2157 年，新港市北岸中枢。第 7 舰队第 3 特遣队的四支小队必须穿过雨幕、楼群与运河，清剿灰烬阵线，并夺回三处城市控制节点。每一次移动、射击与换弹，都要在射界、掩体、弹药和士气之间做取舍。
 
-本作是零构建、零第三方运行时依赖的浏览器原型，直接由原生 ES Modules 驱动。
+本作源码版零构建、零第三方运行时依赖，直接由原生 ES Modules 驱动。仓库同时提供可双击运行的单文件离线版 `dist/black-relay-v0.5.html`。
 
 ![BLACK RELAY 城市核心实机画面](docs/city-map.png)
 
@@ -26,6 +26,10 @@
 
 ## 快速开始
 
+### 直接游玩（单文件离线版）
+
+双击打开 `dist/black-relay-v0.5.html` 即可。脚本、样式与头像全部内嵌，无需 Node.js、本地服务器或网络。玩法、自动存档、音效与快捷键与源码版一致；完整仓库中的图标、兵种、武器三个独立目录页不包含在单文件内，帮助面板中会以灰色标签显示。
+
 ### 环境
 
 - Node.js 18 或更高版本（`node -v` 可检查）
@@ -40,7 +44,7 @@ npm start
 
 默认地址为 <http://127.0.0.1:4173>。仓库不需要安装依赖，因此无需运行 `npm install`。
 
-不建议直接以 `file://` 打开 `index.html`：浏览器可能因 ES Modules 的同源策略拒绝加载。使用本地服务器可以避免这类差异。
+不建议直接以 `file://` 打开源码版 `index.html`：浏览器可能因 ES Modules 的同源策略拒绝加载。使用本地服务器可以避免这类差异；如需零配置离线游玩，请使用上方的单文件版。
 
 ### 测试
 
@@ -56,6 +60,15 @@ npm test
 - 存档在玩家回合等稳定时机更新，包含单位位置与状态、弹药、城市节点、战斗统计、随机数状态、战斗日志以及当前视角和选中单位。
 - 重开游戏时，启动页提供“继续行动”；在任务结果页选择 `REDEPLOY` 会清除旧存档并重新部署。
 - 存档仅保存在当前浏览器/设备，不会上传。浏览器禁用或限制本地存储时，战斗仍可进行，但无法保证保存。
+
+### 构建单文件版
+
+```bash
+npm install --no-save esbuild
+npm run build:standalone
+```
+
+生成 `dist/black-relay-v0.5.html`（约 670 KB）。`esbuild` 仅在构建时使用，不是运行时依赖；正常游玩与 `npm test` 无需安装。
 
 ## 操作
 
@@ -354,6 +367,9 @@ weapons.html                WEAPON MARKS 双色武器图标目录
 units.html                  UNIT ROSTER 18 兵种贴图与编队档案目录
 server.mjs                  零依赖静态服务器
 package.json                启动与测试脚本
+scripts/build-standalone.mjs 单文件离线版构建脚本（可选，需 esbuild）
+dist/black-relay-v0.5.html  可双击游玩的单文件离线版
+updates/                    版本更新明细（v0.5.md）与后续计划（PLAN.md）
 
 assets/portraits/           本地头像与识别像
 docs/city-map.png           实机画面

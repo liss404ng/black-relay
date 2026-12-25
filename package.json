@@ -6,6 +6,7 @@
   "description": "BLACK RELAY — an isometric tactical skirmish prototype.",
   "scripts": {
     "start": "node server.mjs",
+    "build:standalone": "node scripts/build-standalone.mjs",
     "test": "node --test tests"
   },
   "engines": {

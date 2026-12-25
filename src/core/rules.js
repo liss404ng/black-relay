@@ -1,8 +1,13 @@
 import { inBounds, lineClear, manhattan, neighbors4 } from './grid.js';
 
 export const RULES = Object.freeze({
+  baseAp: 2,
+  crouchAccuracy: 10,
+  crouchEvasion: 10,
+  crouchApBonus: 1,
   coverBonus: 15,
   highGroundBonus: 8,
+  flankAccuracy: 10,
   markedAccuracy: 15,
   markedDamage: 2,
   critChance: 0.12,
@@ -11,8 +16,8 @@ export const RULES = Object.freeze({
   maxHitChance: 95,
   packBonus: 8,
   maxShield: 20,
-  rangeFalloff: 3,
-  rangePenaltyCap: 12,
+  rangeFalloff: 2,
+  rangePenaltyCap: 10,
   suppressedAccuracy: 15,
   braceCover: 15,
   rooftopRangeBonus: 2,
@@ -29,9 +34,19 @@ export const RULES = Object.freeze({
   moraleRecoverCover: 8,
   moraleRecoverOpen: 4,
   moraleRecoverLeader: 4,
+  badLuckStep: 3,
+  badLuckCap: 9,
 });
 
 export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+export function isCrouched(unit) {
+  return unit?.stance === 'crouched';
+}
+
+export function maxApFor(unit) {
+  return RULES.baseAp + (isCrouched(unit) ? RULES.crouchApBonus : 0);
+}
 
 export function moraleState(morale) {
   if (morale == null) return 'steady';
@@ -97,6 +112,9 @@ export function hitChance({
   suppressedPenalty = 0,
   reactionPenalty = 0,
   moralePenalty = 0,
+  flankBonus = 0,
+  deviceBonus = 0,
+  badLuckBonus = 0,
 }) {
   let chance =
     accuracy -
@@ -109,6 +127,9 @@ export function hitChance({
   if (elevationDelta > 0) chance += RULES.highGroundBonus;
   if (marked) chance += RULES.markedAccuracy;
   chance += packBonus;
+  chance += flankBonus;
+  chance += deviceBonus;
+  chance += badLuckBonus;
   return Math.round(clamp(chance, RULES.minHitChance, RULES.maxHitChance));
 }
 
@@ -130,6 +151,9 @@ export function attackProfile({
   packBonus = 0,
   includeRange = true,
   reaction = false,
+  flankBonus = 0,
+  deviceBonus = 0,
+  badLuckBonus = 0,
 }) {
   const distance = manhattan(from, defender);
   const inRange = !includeRange || distance <= attacker.range;
@@ -154,9 +178,11 @@ export function attackProfile({
     (attacker.suppressed ?? 0) > 0 ? RULES.suppressedAccuracy : 0;
   const reactionPenalty = reaction ? RULES.overwatchAccuracy : 0;
   const moralePenalty = moraleAccuracyPenalty(attacker.morale);
+  const crouchAccuracy = isCrouched(attacker) ? RULES.crouchAccuracy : 0;
+  const crouchEvasion = isCrouched(defender) ? RULES.crouchEvasion : 0;
   const chance = hitChance({
-    accuracy: attacker.accuracy,
-    evasion: defender.evasion,
+    accuracy: attacker.accuracy + crouchAccuracy,
+    evasion: defender.evasion + crouchEvasion,
     cover,
     elevationDelta,
     marked,
@@ -165,6 +191,9 @@ export function attackProfile({
     suppressedPenalty: suppressionPenalty,
     reactionPenalty,
     moralePenalty,
+    flankBonus,
+    deviceBonus,
+    badLuckBonus,
   });
   const pierce = Math.max(0, attacker.pierce ?? 0);
   const effectiveArmor = Math.max(0, defender.armor - pierce);
@@ -191,6 +220,11 @@ export function attackProfile({
     elevationDelta,
     marked,
     packBonus,
+    flankBonus,
+    deviceBonus,
+    badLuckBonus,
+    accuracy: attacker.accuracy + crouchAccuracy,
+    evasion: defender.evasion + crouchEvasion,
     optimal,
     pierce,
     effectiveArmor,
@@ -198,6 +232,8 @@ export function attackProfile({
     suppressionPenalty,
     reactionPenalty,
     moralePenalty,
+    crouchAccuracy,
+    crouchEvasion,
     moraleState: moraleState(attacker.morale),
     reaction,
     chance,

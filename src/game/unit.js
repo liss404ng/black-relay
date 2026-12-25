@@ -1,4 +1,5 @@
 import { FACTIONS as LEGACY_FACTIONS, UNIT_TYPES as LEGACY_TYPES } from '../content/level01.js';
+import { RULES, maxApFor } from '../core/rules.js';
 
 let sequence = 0;
 
@@ -58,6 +59,7 @@ export function createUnit({
     maxHp: type.maxHp,
     armor: type.armor,
     evasion: type.evasion,
+    suppressionResistance: Math.max(0, Number(type.suppressionResistance) || 0),
     move: type.move,
     range: shoot.range ?? type.range ?? 1,
     damage: shoot.damage ?? type.damage ?? 0,
@@ -79,7 +81,9 @@ export function createUnit({
     maxMorale: 100,
     leader: Boolean(type.leader),
     ap: 0,
-    maxAp: 2,
+    maxAp: RULES.baseAp,
+    stance: 'standing',
+    stanceTouched: false,
     hasMoved: false,
     hasAttacked: false,
     cooldown: 0,
@@ -88,6 +92,7 @@ export function createUnit({
     overwatch: false,
     braced: false,
     suppressed: 0,
+    missStreak: 0,
     roundsFired: 0,
     reloads: 0,
     alive: true,
@@ -95,7 +100,9 @@ export function createUnit({
 }
 
 export function resetUnitForRound(unit, { player = false } = {}) {
-  unit.ap = player ? 2 : 2;
+  unit.stanceTouched = false;
+  unit.maxAp = maxApFor(unit);
+  unit.ap = unit.maxAp;
   unit.hasMoved = false;
   unit.hasAttacked = false;
   unit.cooldown = Math.max(0, unit.cooldown - 1);

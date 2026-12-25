@@ -12,6 +12,7 @@ import {
   roleMeta,
 } from '../content/icons.js';
 import { weaponIconFor } from '../content/weapons.js';
+import { RULES, isCrouched } from '../core/rules.js';
 
 const esc = (value) =>
   String(value)
@@ -140,6 +141,7 @@ export class Hud {
       introObjectiveSub: el('intro-objective-sub'),
       introFactions: el('intro-factions'),
       btnStart: el('btn-start'),
+      btnContinue: el('btn-continue'),
       btnIntroHelp: el('btn-intro-help'),
       resultOverlay: el('result-overlay'),
       resultPanel: el('result-panel'),
@@ -178,6 +180,7 @@ export class Hud {
   _bindEvents() {
     const cb = this.callbacks;
     this.dom.btnStart.addEventListener('click', () => cb.onStart?.());
+    this.dom.btnContinue?.addEventListener('click', () => cb.onContinue?.());
     this.dom.btnIntroHelp.addEventListener('click', () => this.showHelp());
     this.dom.btnHelp.addEventListener('click', () => this.toggleHelp());
     this.dom.btnCloseHelp.addEventListener('click', () => this.hideHelp());
@@ -247,6 +250,8 @@ export class Hud {
       if (button.dataset.action === 'ability') this.callbacks.onMode?.('ability');
       if (button.dataset.action === 'overwatch') this.callbacks.onOverwatch?.();
       if (button.dataset.action === 'brace') this.callbacks.onBrace?.();
+      if (button.dataset.action === 'stance') this.callbacks.onStance?.();
+      if (button.dataset.action === 'cycle-mode') this.callbacks.onCycleMode?.();
       if (button.dataset.action === 'ascend') this.callbacks.onAscend?.();
       if (button.dataset.action === 'descend') this.callbacks.onDescend?.();
       if (button.dataset.action === 'reload') this.callbacks.onReload?.();
@@ -484,6 +489,11 @@ export class Hud {
     if (battle) this.update(battle, { selectedId: this.selectedId, mode: this.mode });
   }
 
+  setContinueAvailable(available) {
+    if (this.dom.btnContinue) this.dom.btnContinue.hidden = !available;
+    if (this.dom.btnStart) this.dom.btnStart.hidden = Boolean(available);
+  }
+
   update(battle, state = {}) {
     if (!battle) return;
     this.battle = battle;
@@ -552,7 +562,7 @@ export class Hud {
     this.dom.mapHint.textContent =
       phase === 'enemy'
         ? '敌军行动中 · 遥测回传 · 拖拽平移'
-        : '拖拽平移 · 滚轮缩放 · Q/E 转向 90° · 点击单位';
+        : '拖拽平移 · 滚轮缩放 · Q/E 转向 90° · C 蹲姿 · X 射击模式 · 点击单位';
     if (this.popoverUnitId) {
       const live = battle.getUnitById(this.popoverUnitId);
       if (!live?.alive) {
@@ -817,9 +827,13 @@ export class Hud {
     const effectiveDamage = weaponProfile
       ? weaponProfile.damage + (mode?.damage ?? 0) + (ammoSpec?.damage ?? 0)
       : (shown.damage ?? 0);
-    const effectiveAccuracy = weaponProfile
-      ? weaponProfile.accuracy + (mode?.accuracy ?? 0)
-      : (shown.accuracy ?? 0);
+    const crouched = isCrouched(shown);
+    const effectiveAccuracy =
+      (weaponProfile
+        ? weaponProfile.accuracy + (mode?.accuracy ?? 0)
+        : (shown.accuracy ?? 0)) + (crouched ? RULES.crouchAccuracy : 0);
+    const effectiveEvasion =
+      (shown.evasion ?? 0) + (crouched ? RULES.crouchEvasion : 0);
     const effectivePierce = weaponProfile
       ? (weaponProfile.pierce ?? 0) +
         (mode?.pierce ?? 0) +
@@ -861,6 +875,21 @@ export class Hud {
       ? battle.canReload(shown)
       : { ok: false, reason: 'NOT_YOUR_TURN' };
     const commandBlocked = !battle || battle.phase !== 'player' || state.busy;
+    const stanceCheck =
+      isSelected && battle?.canToggleCrouch
+        ? battle.canToggleCrouch(shown)
+        : { ok: false, reason: 'NOT_YOUR_TURN' };
+    const stanceBlocked = !stanceCheck.ok || state.busy;
+    const stanceAddsAp = !shown.stanceTouched && shown.ap > 0;
+    const stanceTitle = stanceBlocked
+      ? state.busy
+        ? '指令执行中，等待链路回传'
+        : battle?.describeFailure?.(stanceCheck.reason) ?? '当前不可切换姿态'
+      : crouched
+        ? `起身恢复站姿：不消耗 AP，行动点上限回到 ${RULES.baseAp}`
+        : `进入蹲姿：命中 +${RULES.crouchAccuracy} · 闪避 +${RULES.crouchEvasion} · 行动点上限 +${RULES.crouchApBonus}${
+            stanceAddsAp ? ` · 本回合立即 +${RULES.crouchApBonus} AP` : ''
+          }`;
     const onRoof = battle?.isOnRoof ? battle.isOnRoof(shown) : Boolean(shown.onRoof);
     const ascendCheck =
       isSelected && battle?.roofCheck
@@ -891,44 +920,112 @@ export class Hud {
       ? '消耗 1 AP，从备弹中补满当前弹匣'
       : battle?.describeFailure?.(reloadCheck.reason) ?? '当前不可用';
     const traits = type.traits ?? [];
-    const statusChips = [];
+    const statusTiles = [];
+    const addStatusTile = (tone, code, label, detail) => {
+      statusTiles.push(
+        `<div class="status-tile tone-${tone}">
+          <span class="status-tile-code">${code}</span>
+          <strong class="status-tile-label">${label}</strong>
+          <small class="status-tile-detail">${detail}</small>
+        </div>`,
+      );
+    };
     if (shown.shield > 0) {
-      statusChips.push(`<span class="chip good">SHIELD ${shown.shield}</span>`);
+      addStatusTile('info', 'SHIELD', `护盾 ${shown.shield}`, '优先吸收伤害');
     }
     if (shown.marked > 0) {
-      statusChips.push(`<span class="chip warn">MARKED ${shown.marked}T</span>`);
+      addStatusTile(
+        'bad',
+        'MARKED',
+        `被标记 ${shown.marked}T`,
+        `敌方命中 +${RULES.markedAccuracy} · 受伤 +${RULES.markedDamage}`,
+      );
     }
     if (shown.suppressed > 0) {
-      statusChips.push(
-        `<span class="chip bad">SUPPRESSED ${shown.suppressed}T · HIT −15</span>`,
+      addStatusTile(
+        'bad',
+        'SUPPRESSED',
+        `压制 ${shown.suppressed}T`,
+        `命中 −${RULES.suppressedAccuracy} · 禁止警戒`,
       );
     }
-    if (shown.overwatch) statusChips.push('<span class="chip good">OVERWATCH</span>');
-    if (shown.braced) statusChips.push('<span class="chip good">BRACED +15 COVER</span>');
+    if (shown.overwatch) {
+      addStatusTile(
+        'info',
+        'OVERWATCH',
+        '警戒射击',
+        `反应射击 · 命中 −${RULES.overwatchAccuracy}`,
+      );
+    }
+    if (shown.braced) {
+      addStatusTile('good', 'BRACED', '据守', `掩体 +${RULES.braceCover}`);
+    }
     if (onRoof) {
       const roof = battle?.roofAccessAt?.(shown.x, shown.y);
-      statusChips.push(
-        `<span class="chip good">ROOF ${esc(roof?.code ?? '')} · RANGE +2</span>`,
+      addStatusTile(
+        'good',
+        'ROOF',
+        `屋顶 ${esc(roof?.code ?? '')}`,
+        `射程 +${RULES.rooftopRangeBonus} · 掩体 +${RULES.rooftopCoverBonus}`,
       );
-      statusChips.push('<span class="chip good">ROOF COVER +15</span>');
     }
-    if (shown.objective) statusChips.push('<span class="chip bad">OBJECTIVE</span>');
-    if (shown.immobile) statusChips.push('<span class="chip">IMMOBILE</span>');
-    if (shown.hasMoved) statusChips.push('<span class="chip">已移动</span>');
-    if (shown.hasAttacked) statusChips.push('<span class="chip">已开火</span>');
+    if (shown.objective) addStatusTile('warn', 'OBJECTIVE', '任务目标', '优先处理固定目标');
+    if (shown.immobile) addStatusTile('neutral', 'IMMOBILE', '固定', '无法移动');
+    if (shown.hasMoved) addStatusTile('neutral', '已移动', '已移动', '本回合不可再移动');
+    if (shown.hasAttacked) addStatusTile('neutral', '已开火', '已开火', '本回合不可再射击');
     if (battle?.tile(shown.x, shown.y)?.elevation > 0) {
-      statusChips.push('<span class="chip good">高地 +8 HIT</span>');
+      addStatusTile('good', 'HIGH GROUND', '高地', `命中 +${RULES.highGroundBonus}`);
     }
     if (isPlayerUnit && shown.ap <= 0) {
-      statusChips.push('<span class="chip bad">AP 耗尽</span>');
+      addStatusTile('warn', 'AP EXHAUSTED', '行动点耗尽', '等待下回合补充');
     }
     if (moraleTier === 'shaken') {
-      statusChips.push('<span class="chip warn">SHAKEN · HIT −10</span>');
+      addStatusTile('warn', 'SHAKEN', '士气动摇', '命中 −10');
     }
     if (moraleTier === 'pinned') {
-      statusChips.push('<span class="chip bad">PINNED · HIT −20</span>');
+      addStatusTile('bad', 'PINNED', '士气崩溃', '命中 −20');
     }
-    if (!statusChips.length) statusChips.push('<span class="chip">待命</span>');
+    const activeStatusCount = statusTiles.length + (crouched ? 1 : 0);
+    const stanceButton =
+      isPlayerUnit && isSelected
+        ? `<button class="stance-toggle" type="button" data-action="stance" aria-pressed="${
+            crouched ? 'true' : 'false'
+          }" ${stanceBlocked ? 'disabled' : ''} title="${esc(stanceTitle)}">
+            <span class="stance-toggle-copy"><b>${crouched ? '起身' : '进入蹲姿'}</b><small>${
+              crouched
+                ? '恢复站姿 · 不消耗 AP'
+                : stanceAddsAp
+                  ? `+${RULES.crouchApBonus} AP · 命中 +${RULES.crouchAccuracy}`
+                  : `命中 +${RULES.crouchAccuracy} · 闪避 +${RULES.crouchEvasion}`
+            }</small></span>
+            <kbd>C</kbd>
+          </button>`
+        : '';
+    const stanceEffect = isPlayerUnit
+      ? crouched
+        ? `命中 +${RULES.crouchAccuracy} · 被命中 −${RULES.crouchEvasion} · AP 上限 ${RULES.baseAp + RULES.crouchApBonus}`
+        : `标准姿态 · AP 上限 ${RULES.baseAp}`
+      : '敌方单位 · 基础姿态';
+    const statusBoardMarkup = `
+      <div class="status-board ${crouched ? 'is-crouched' : ''}" role="group" aria-label="当前状态总览">
+        <div class="status-board-head">
+          <span><i class="status-board-led" aria-hidden="true"></i>FIELD STATUS // 状态总览</span>
+          <b>${pad(activeStatusCount)} ACTIVE</b>
+        </div>
+        <div class="status-grid">
+          <div class="status-tile status-stance ${crouched ? 'is-active tone-good' : 'tone-neutral'}">
+            <div class="status-stance-copy">
+              <span class="status-tile-code">STANCE // 姿态</span>
+              <strong class="status-tile-label">${crouched ? '蹲姿' : '站姿'} <em>${
+                crouched ? 'CROUCHED' : 'STANDING'
+              }</em></strong>
+              <small class="status-tile-detail">${stanceEffect}</small>
+            </div>
+            ${stanceButton}
+          </div>
+          ${statusTiles.join('')}
+        </div>
+      </div>`;
 
     const abilityMarkup = ability
       ? `<div class="ability-box">
@@ -969,17 +1066,59 @@ export class Hud {
       : '单发';
     const magSize = weapon?.magSize ?? 0;
     const ammoName = ammoSpec?.name ?? '—';
-    const modeButtons = weapon?.modes
-      ? Object.entries(weapon.modes)
-          .map(
-            ([key, spec]) => `<button class="loadout-btn ${
-              shown.fireMode === key ? 'active' : ''
-            }" type="button" data-action="fire-mode" data-mode="${esc(key)}" ${
-              loadoutLocked ? 'disabled' : ''
-            }>${esc(spec.label)}<small>${spec.rounds}R</small></button>`,
-          )
-          .join('')
-      : '';
+    const modeEntries = weapon?.modes ? Object.entries(weapon.modes) : [];
+    const activeModeKey = modeEntries.some(([key]) => key === shown.fireMode)
+      ? shown.fireMode
+      : weapon?.defaultMode ?? modeEntries[0]?.[0];
+    const modeIndex = Math.max(
+      0,
+      modeEntries.findIndex(([key]) => key === activeModeKey),
+    );
+    const nextMode =
+      modeEntries.length > 1 ? modeEntries[(modeIndex + 1) % modeEntries.length] : null;
+    const modeModifiers = mode
+      ? [
+          mode.accuracy
+            ? `命中 ${mode.accuracy > 0 ? '+' : ''}${mode.accuracy}`
+            : '基准命中',
+          mode.damage ? `伤害 ${mode.damage > 0 ? '+' : ''}${mode.damage}` : '',
+          mode.pierce ? `穿透 +${mode.pierce}` : '',
+          mode.suppress ? `压制 ${mode.suppress}T` : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : '基准命中';
+    const fireSwitchTitle = loadoutLocked
+      ? '当前无法调整射击模式'
+      : nextMode
+        ? `切换至 ${nextMode[1].label} · ${nextMode[1].rounds} 发（快捷键 X）`
+        : '当前武器只有一种射击模式';
+    const fireSwitchMarkup =
+      isPlayerUnit && weapon
+        ? modeEntries.length > 1
+          ? `<div class="fire-switch ${loadoutLocked ? 'is-locked' : ''}">
+              <div class="fire-switch-info">
+                <span class="fire-switch-kicker">SHOT MODE // 射击模式</span>
+                <strong>${esc(mode?.label ?? '单发')} <b>×${mode?.rounds ?? 1}</b></strong>
+                <small>${esc(modeModifiers)} · 每次消耗 ${mode?.rounds ?? 1} 发</small>
+              </div>
+              <button class="fire-switch-btn" type="button" data-action="cycle-mode" ${
+                loadoutLocked ? 'disabled' : ''
+              } title="${esc(fireSwitchTitle)}">
+                <span class="fire-switch-next">切换 <i>→</i> ${esc(nextMode[1].label)} ×${
+                  nextMode[1].rounds
+                }</span>
+                <kbd>X</kbd>
+              </button>
+            </div>`
+          : `<div class="fire-switch is-fixed">
+              <div class="fire-switch-info">
+                <span class="fire-switch-kicker">SHOT MODE // 射击模式</span>
+                <strong>${esc(mode?.label ?? '单发')} <b>×${mode?.rounds ?? 1}</b></strong>
+              </div>
+              <span class="fire-switch-fixed">单一模式 · 无需切换</span>
+            </div>`
+        : '';
     const ammoButtons = weapon?.ammoTypes
       ? Object.entries(weapon.ammoTypes)
           .map(
@@ -995,17 +1134,13 @@ export class Hud {
       isPlayerUnit && weapon
         ? `<div class="ammo-panel">
             <div class="ammo-head">
-              <span>弹药与射击模式 // LOADOUT</span>
+              <span>弹药与弹种 // AMMUNITION</span>
               <b>${ammoSlot ? `${ammoSlot.mag}/${magSize} MAG` : 'NO FEED'}</b>
             </div>
             <div class="ammo-counts">
               <div><span>MAGAZINE</span><b>${ammoSlot?.mag ?? 0}<i> / ${magSize}</i></b></div>
               <div><span>RESERVE</span><b>${ammoSlot?.reserve ?? 0}</b></div>
               <div><span>AMMO TYPE</span><b>${esc(ammoName)}</b></div>
-            </div>
-            <div class="loadout-row">
-              <span class="loadout-label">MODE</span>
-              <div class="loadout-options">${modeButtons}</div>
             </div>
             <div class="loadout-row">
               <span class="loadout-label">AMMO</span>
@@ -1067,7 +1202,9 @@ export class Hud {
     const unitRole = roleMeta(unitRoleKey);
 
     this.dom.selectionDetail.innerHTML = `
-      <div class="unit-detail ${isPlayerUnit ? 'friendly' : 'hostile'}" style="--unit-accent:${accent}">
+      <div class="unit-detail ${isPlayerUnit ? 'friendly' : 'hostile'}${
+        crouched ? ' is-crouched' : ''
+      }" style="--unit-accent:${accent}">
         <div class="detail-head">
           ${portraitMarkup(shown, 'hero')}
           <div class="detail-identity">
@@ -1108,11 +1245,13 @@ export class Hud {
             : ''
           }
         </div>
+        ${statusBoardMarkup}
+        ${fireSwitchMarkup}
         ${commandMarkup}
         ${ammoMarkup}
         <div class="detail-stats dossier-stats">
           <div><span>ARMOR</span><b>${shown.armor}</b></div>
-          <div><span>EVASION</span><b>${shown.evasion}</b></div>
+          <div><span>EVASION</span><b>${effectiveEvasion}</b></div>
           <div><span>ACCURACY</span><b>${effectiveAccuracy}</b></div>
           <div><span>RANGE</span><b>${effectiveRange}</b></div>
           <div><span>OPTIMAL</span><b>${weapon?.optimal ?? shown.optimal ?? shown.range}</b></div>
@@ -1157,7 +1296,6 @@ export class Hud {
           <span>${isPlayerUnit ? (isSelected ? 'SELECTED' : 'RECON') : 'HOSTILE DOSSIER'}</span>
         </div>
         ${abilityMarkup}
-        <div class="status-chips">${statusChips.join('')}</div>
       </div>`;
     const abilityButton = this.dom.selectionDetail.querySelector('[data-action="ability"]');
     if (abilityButton) {
@@ -1256,9 +1394,11 @@ export class Hud {
     const damage = profileWeapon
       ? weapon.damage + (mode?.damage ?? 0) + (ammoSpec?.damage ?? 0)
       : (unit.damage ?? 0);
-    const accuracy = profileWeapon
-      ? weapon.accuracy + (mode?.accuracy ?? 0)
-      : (unit.accuracy ?? 0);
+    const crouched = isCrouched(unit);
+    const accuracy =
+      (profileWeapon ? weapon.accuracy + (mode?.accuracy ?? 0) : (unit.accuracy ?? 0)) +
+      (crouched ? RULES.crouchAccuracy : 0);
+    const evasion = (unit.evasion ?? 0) + (crouched ? RULES.crouchEvasion : 0);
     const range = weapon?.range ?? unit.range ?? 0;
     const maxHp = unit.maxHp || 1;
     const hpRatio = percent(unit.hp, maxHp);
@@ -1266,6 +1406,7 @@ export class Hud {
     const moraleTier =
       morale == null ? null : morale < 25 ? 'pinned' : morale < 50 ? 'shaken' : 'steady';
     const chips = [];
+    if (crouched) chips.push('<span class="chip good">CROUCHED · HIT +10 / −10</span>');
     if (unit.shield > 0) chips.push(`<span class="chip good">SHIELD ${unit.shield}</span>`);
     if (unit.marked > 0) chips.push(`<span class="chip warn">MARKED ${unit.marked}T</span>`);
     if (unit.suppressed > 0) chips.push(`<span class="chip bad">SUPPRESSED ${unit.suppressed}T</span>`);
@@ -1326,7 +1467,7 @@ export class Hud {
               : `<div><span>DAMAGE // 伤害</span><b>${damage}</b><small>${esc(weapon ? '生物武器' : '目标')}</small></div>`
           }
           <div><span>ARMOR</span><b>${unit.armor}</b></div>
-          <div><span>EVASION</span><b>${unit.evasion}</b></div>
+          <div><span>EVASION</span><b>${evasion}</b></div>
           <div><span>ACCURACY</span><b>${accuracy}</b></div>
           <div><span>RANGE</span><b>${range}</b></div>
         </div>
@@ -1442,31 +1583,104 @@ export class Hud {
       return;
     }
     const profile = state.preview?.profile;
-    const chance = profile?.chance;
-    const damage = profile?.damage;
+    const chance = Number.isFinite(profile?.chance) ? `${profile.chance}%` : '—';
+    const damage = Number.isFinite(profile?.damage) ? profile.damage : '—';
     const faction = unit.faction;
-    const valid = profile?.valid;
-    const penaltyBits = profile
+    const valid = profile
+      ? (profile.valid ?? state.preview?.valid ?? true)
+      : null;
+    const selected = this.battle?.getUnitById?.(state.selectedId);
+    const weapon = selected?.weapon ?? selected?.type?.weapon;
+    const fireMode =
+      weapon?.modes?.[selected?.fireMode] ??
+      weapon?.modes?.[weapon?.defaultMode] ??
+      Object.values(weapon?.modes ?? {})[0];
+    const mode = profile?.mode ?? fireMode?.label ?? selected?.fireMode ?? '单发';
+    const rounds = Number.isFinite(profile?.rounds)
+      ? profile.rounds
+      : Number.isFinite(fireMode?.rounds)
+        ? fireMode.rounds
+        : 1;
+    const coverParts = [profile?.terrainCover, profile?.rooftopCover, profile?.braceCover];
+    const hasCoverParts = coverParts.some(Number.isFinite);
+    const cover = Number.isFinite(profile?.cover)
+      ? profile.cover
+      : hasCoverParts
+        ? coverParts.reduce((total, value) => total + (Number.isFinite(value) ? value : 0), 0)
+        : null;
+    const coverTier =
+      cover == null ? '' : cover <= 0 ? '无掩体' : cover < 10 ? '轻掩体' : cover < 20 ? '中掩体' : '重掩体';
+    const fmt = (value) => (Number.isFinite(value) ? String(value) : '—');
+    const signed = (value) =>
+      Number.isFinite(value) ? `${value > 0 ? '+' : ''}${value}` : '';
+    const modifiers = profile
       ? [
-          profile.rangePenalty ? `射程 −${profile.rangePenalty}` : '',
-          profile.suppressionPenalty ? '压制 −15' : '',
-          profile.reactionPenalty ? '反应 −15' : '',
+          Number.isFinite(profile.accuracy) ? `命中 ${fmt(profile.accuracy)}` : '',
+          Number.isFinite(profile.crouchAccuracy) && profile.crouchAccuracy !== 0
+            ? `蹲姿命中 ${signed(profile.crouchAccuracy)}`
+            : '',
+          Number.isFinite(profile.evasion) ? `闪避 ${fmt(profile.evasion)}` : '',
+          Number.isFinite(profile.crouchEvasion) && profile.crouchEvasion !== 0
+            ? `蹲姿闪避 ${signed(profile.crouchEvasion)}`
+            : '',
+          Number.isFinite(profile.terrainCover) && profile.terrainCover !== 0
+            ? `地形掩体 −${profile.terrainCover}`
+            : '',
+          Number.isFinite(profile.rooftopCover) && profile.rooftopCover !== 0
+            ? `屋顶掩体 −${profile.rooftopCover}`
+            : '',
+          Number.isFinite(profile.braceCover) && profile.braceCover !== 0
+            ? `据守掩体 −${profile.braceCover}`
+            : '',
+          Number.isFinite(profile.rangePenalty) && profile.rangePenalty !== 0
+            ? `射程 −${profile.rangePenalty}`
+            : '',
+          Number.isFinite(profile.suppressionPenalty) && profile.suppressionPenalty !== 0
+            ? `压制 −${profile.suppressionPenalty}`
+            : '',
+          Number.isFinite(profile.reactionPenalty) && profile.reactionPenalty !== 0
+            ? `反应 −${profile.reactionPenalty}`
+            : '',
+          Number.isFinite(profile.moralePenalty) && profile.moralePenalty !== 0
+            ? `士气 −${profile.moralePenalty}`
+            : '',
+          Number.isFinite(profile.elevationDelta) && profile.elevationDelta !== 0
+            ? profile.elevationDelta > 0
+              ? `高差 ${signed(profile.elevationDelta)}（高地命中 +${RULES.highGroundBonus}）`
+              : `高差 ${signed(profile.elevationDelta)}`
+            : '',
+          profile.marked ? '标记 +15 命中 / +2 伤害' : '',
+          Number.isFinite(profile.packBonus) && profile.packBonus !== 0
+            ? `集群 ${signed(profile.packBonus)}`
+            : '',
+          Number.isFinite(profile.flankBonus) && profile.flankBonus !== 0
+            ? `侧袭 ${signed(profile.flankBonus)}`
+            : '',
+          Number.isFinite(profile.deviceBonus) && profile.deviceBonus !== 0
+            ? `装置 ${signed(profile.deviceBonus)}`
+            : '',
+          Number.isFinite(profile.badLuckBonus) && profile.badLuckBonus !== 0
+            ? `逆风 ${signed(profile.badLuckBonus)}`
+            : '',
         ].filter(Boolean)
       : [];
     const metrics = [
-      [profile ? 'HIT' : 'EVASION', profile ? `${chance}%` : `${unit.evasion}%`, 'hit'],
-      [profile ? 'DMG' : 'ARMOR', profile ? `${damage}` : `${unit.armor}`, 'damage'],
-      [profile ? 'PIERCE' : 'COVER', profile ? `${profile.pierce}` : '--', ''],
+      [profile ? '命中' : '闪避', profile ? chance : `${unit.evasion ?? '—'}%`, 'hit'],
+      [profile ? '伤害' : '护甲', profile ? damage : (unit.armor ?? '—'), 'damage'],
+      [profile ? '模式 / 弹耗' : '射程', profile ? `${mode} ×${rounds}` : (unit.range ?? '—'), ''],
     ];
+    const distance = Number.isFinite(profile?.distance) ? `${profile.distance}` : '—';
+    const optimal = Number.isFinite(profile?.optimal) ? `${profile.optimal}` : '—';
     const note = profile
       ? valid
-        ? `射程 ${profile.distance} 格 / 最佳 ${profile.optimal} · 掩体 −${profile.cover} · ${
-            profile.marked ? '标记 +15/+2' : '无标记'
-          }${profile.packBonus ? ` · 集群 +${profile.packBonus}` : ''}${
-            penaltyBits.length ? ` · ${penaltyBits.join(' · ')}` : ''
-          }`
+        ? `距离 ${distance} 格 / 最佳 ${optimal} · ${
+            cover == null ? '掩体未知' : `掩体 −${cover}（${coverTier}）`
+          }${profile.mode || fireMode ? ` · ${mode} ×${rounds} 发` : ''}`
         : state.preview?.message || '当前无法建立射击解算'
       : '基础威胁读数 · 点击单位查看完整交战档案';
+    const breakdown = modifiers.length
+      ? `<p class="feed-breakdown"><b>修正</b> ${esc(modifiers.join(' · '))}</p>`
+      : '';
     this.dom.targetFeed.innerHTML = `
       <div class="feed-head">
         <span class="feed-swatch" style="background:${faction.color}"></span>
@@ -1483,10 +1697,10 @@ export class Hud {
         ${metrics
           .map(
             ([label, value, className]) =>
-              `<div class="feed-metric ${className}"><span>${label}</span><b>${value}</b></div>`,
+              `<div class="feed-metric ${className}"><span>${esc(label)}</span><b>${esc(value)}</b></div>`,
           )
           .join('')}
-      </div>
+      </div>${breakdown}
       <p class="feed-note ${profile ? (valid ? 'valid' : 'invalid') : ''}">${esc(note)}</p>`;
   }
 
@@ -1593,6 +1807,8 @@ export class Hud {
   showHelp() {
     this.hideBriefing();
     this.hideUnitPopover();
+    window.clearTimeout(this.toastTimer);
+    this.dom.toast.classList.remove('show');
     this.dom.helpOverlay.hidden = false;
   }
 
@@ -1601,7 +1817,8 @@ export class Hud {
   }
 
   toggleHelp() {
-    this.dom.helpOverlay.hidden = !this.dom.helpOverlay.hidden;
+    if (this.isHelpOpen()) this.hideHelp();
+    else this.showHelp();
   }
 
   isHelpOpen() {

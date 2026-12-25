@@ -6,6 +6,7 @@ import { IsometricRenderer } from './render/renderer.js';
 import { resolveWeaponFx, tracerLayout } from './render/weaponFx.js';
 import { AudioKit } from './audio/audio.js';
 import { Hud } from './ui/hud.js';
+import { SaveRepository, createSaveEnvelope } from './game/save.js';
 
 const sleep = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
 
@@ -15,6 +16,15 @@ class BlackRelayApp {
   constructor() {
     const app = this;
     this.level = MISSION_01;
+    let storage = null;
+    try {
+      storage = window.localStorage;
+    } catch {
+      // Storage can be unavailable in private or restricted browser contexts.
+    }
+    this.saveRepository = new SaveRepository(storage);
+    this.saveTimer = null;
+    this.savedEnvelope = this.saveRepository.read(this.level.id);
     this.audio = new AudioKit();
     this.canvas = document.getElementById('map-canvas');
     this.shell = document.getElementById('map-shell');
@@ -23,6 +33,7 @@ class BlackRelayApp {
       onStart: () => {
         void this.beginBattle();
       },
+      onContinue: () => this.continueBattle(),
       onSelectUnit: (unitId) => this.selectUnit(unitId),
       onInspect: (unitId) => this.inspectUnit(unitId),
       onShowPopover: (unitId, anchor) => this.showUnitPopover(unitId, anchor),
@@ -36,6 +47,12 @@ class BlackRelayApp {
       },
       onBrace: () => {
         void this.performBrace();
+      },
+      onStance: () => {
+        void this.performToggleStance();
+      },
+      onCycleMode: () => {
+        void this.cycleFireMode();
       },
       onAscend: () => {
         void this.performRoofMove('ascend');
@@ -56,7 +73,17 @@ class BlackRelayApp {
       onRestart: () => this.restartBattle(),
     });
 
-    this.battle = this.createBattle();
+    try {
+    this.battle = this.savedEnvelope
+        ? this.createBattle({ snapshot: this.savedEnvelope.battle })
+        : this.createBattle();
+    } catch (error) {
+      console.warn('[black-relay] saved game could not be restored', error);
+      this.saveRepository.clear();
+      this.savedEnvelope = null;
+      this.battle = this.createBattle();
+    }
+    this.battle.setOnStateChange(() => this.scheduleSave());
     this.renderer.setBattle(this.battle);
     this.hud.setBattle(this.battle);
     this.hud.setSoundMuted(this.audio.muted);
@@ -86,7 +113,23 @@ class BlackRelayApp {
     };
     this.lastUnitClick = null;
 
+    if (this.savedEnvelope) {
+      this.renderer.restoreView(this.savedEnvelope.ui?.view);
+      this.selectedId = this.battle.getUnitById(this.savedEnvelope.ui?.selectedId)?.alive
+        ? this.savedEnvelope.ui.selectedId
+        : this.battle.getPlayerUnits().find((unit) => unit.alive)?.id ?? null;
+      this.mode = this.savedEnvelope.ui?.mode ?? 'move';
+      this.resultShown = this.battle.phase === 'ended';
+      for (const entry of this.battle.logs.slice(-90)) this.hud.appendLog(entry);
+      if (this.battle.phase === 'ended') this.hud.showResult(this.battle.endState);
+    }
+    this.hud.setContinueAvailable(Boolean(this.savedEnvelope));
+
     this._bindEvents();
+    window.addEventListener('pagehide', () => this.persistSave());
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') this.persistSave();
+    });
     this._bindResize();
     this._startRenderLoop();
     this.updateHud();
@@ -112,6 +155,8 @@ class BlackRelayApp {
       rotate: (direction) => this.rotateView(direction),
       overwatch: () => this.performOverwatch(),
       brace: () => this.performBrace(),
+      stance: () => this.performToggleStance(),
+      cycleMode: () => this.cycleFireMode(),
       ascend: (x, y) => this.performRoofMove('ascend', x == null ? null : { x, y }),
       descend: (x, y) => this.performRoofMove('descend', x == null ? null : { x, y }),
       reload: () => this.performReload(),
@@ -121,10 +166,94 @@ class BlackRelayApp {
     window.__BLACK_RELAY__ = this.debug;
   }
 
-  createBattle() {
+  createBattle({ snapshot = null } = {}) {
     return new Battle(this.level, {
+      ...(snapshot ? { seed: snapshot.seed, snapshot } : {}),
       onEvent: (event) => this.handleEvent(event),
     });
+  }
+
+  scheduleSave() {
+    if (!this.saveRepository || !this.battle) return;
+    window.clearTimeout(this.saveTimer);
+    if (this.busy || this.launching || !['player', 'ended'].includes(this.battle.phase)) {
+      return;
+    }
+    this.saveTimer = window.setTimeout(() => {
+      if (this.busy || this.launching || !['player', 'ended'].includes(this.battle?.phase)) return;
+      this.persistSave();
+    }, 180);
+  }
+
+  persistSave() {
+    if (
+      !this.battle ||
+      this.busy ||
+      this.launching ||
+      !['player', 'ended'].includes(this.battle.phase)
+    ) {
+      return false;
+    }
+    try {
+      const envelope = createSaveEnvelope(this.level.id, this.battle, {
+        selectedId: this.selectedId,
+        mode: this.mode,
+        view: this.renderer.saveView(),
+      });
+      const ok = this.saveRepository.write(envelope);
+      if (ok) this.savedEnvelope = envelope;
+      return ok;
+    } catch (error) {
+      console.warn('[black-relay] autosave failed', error);
+      return false;
+    }
+  }
+
+  continueBattle() {
+    const envelope = this.saveRepository.read(this.level.id);
+    if (!envelope) {
+      this.saveRepository.clear();
+      this.savedEnvelope = null;
+      this.hud.setContinueAvailable(false);
+      this.toast('存档缺失或版本不兼容，请重新开始任务。', 'warn');
+      return;
+    }
+    try {
+      window.clearTimeout(this.saveTimer);
+      this.savedEnvelope = envelope;
+      this.battle = this.createBattle({ snapshot: envelope.battle });
+      this.battle.setOnStateChange(() => this.scheduleSave());
+      this.selectedId = this.battle.getUnitById(envelope.ui?.selectedId)?.alive
+        ? envelope.ui.selectedId
+        : this.battle.getPlayerUnits().find((unit) => unit.alive)?.id ?? null;
+      this.inspectId = null;
+      this.mode = ['move', 'attack', 'ability'].includes(envelope.ui?.mode)
+        ? envelope.ui.mode
+        : 'move';
+      this.busy = false;
+      this.launching = false;
+      this.resultShown = this.battle.phase === 'ended';
+      this.renderer.setBattle(this.battle);
+      this.renderer.restoreView(envelope.ui?.view);
+      this.hud.setBattle(this.battle);
+      for (const entry of this.battle.logs.slice(-90)) this.hud.appendLog(entry);
+      this.hud.hideIntro();
+      this.hud.setContinueAvailable(false);
+      this.refreshHover();
+      this.updateHud();
+      this.syncHighlights();
+      if (this.battle.phase === 'ended') {
+        this.hud.showResult(this.battle.endState);
+      } else {
+        this.toast(`已恢复第 ${this.battle.round} 回合 // 存档已载入`, 'good');
+      }
+    } catch (error) {
+      console.error('[black-relay] save restore failed', error);
+      this.saveRepository.clear();
+      this.savedEnvelope = null;
+      this.hud.setContinueAvailable(false);
+      this.toast('存档损坏或与当前任务不兼容，请重新开始。', 'bad');
+    }
   }
 
   _bindEvents() {
@@ -233,6 +362,7 @@ class BlackRelayApp {
         this.renderer.pan(dx, dy);
         this.pointer.lastX = point.x;
         this.pointer.lastY = point.y;
+        this.scheduleSave();
         return;
       }
       this.pointer.lastX = point.x;
@@ -287,6 +417,7 @@ class BlackRelayApp {
     this.hoverPoint = point;
     this.updateHoverAt(point.x, point.y, true);
     this.syncHighlights();
+    this.scheduleSave();
   }
 
   updateHoverAt(x, y, force = false) {
@@ -524,6 +655,7 @@ class BlackRelayApp {
     }
     this.refreshHover();
     this.syncHighlights();
+    this.scheduleSave();
   }
 
   rotateView(direction) {
@@ -533,6 +665,7 @@ class BlackRelayApp {
     this.lastUnitClick = null;
     this.audio.click();
     this.refreshHover();
+    this.scheduleSave();
   }
 
   handleMapClick(x, y, anchor = null) {
@@ -744,6 +877,42 @@ class BlackRelayApp {
     return this.performStatusAction('brace');
   }
 
+  async performToggleStance() {
+    if (!this.battle || this.busy || this.battle.phase !== 'player') return;
+    const unit = this.battle.getUnitById(this.selectedId);
+    if (!unit?.alive) {
+      this.flashHint('先选择一支人类小队。', 'bad');
+      return;
+    }
+    const check = this.battle.canToggleCrouch(unit);
+    if (!check.ok) {
+      this.flashHint(describeReason(check.reason), 'bad');
+      this.audio.error();
+      return;
+    }
+    this.busy = true;
+    this.hint = null;
+    this.hintTone = '';
+    this.audio.click();
+    this.updateHud();
+    this.syncHighlights();
+    let result;
+    try {
+      result = await this.battle.toggleCrouch(unit);
+    } catch (error) {
+      console.error('[black-relay] stance toggle failed', error);
+      result = { ok: false, reason: 'INVALID_TARGET' };
+    }
+    this.busy = false;
+    if (!result.ok) {
+      this.flashHint(describeReason(result.reason), 'bad');
+      this.audio.error();
+    }
+    this.refreshHover();
+    this.updateHud();
+    this.syncHighlights();
+  }
+
   roofMoveAt(cell) {
     if (
       !cell ||
@@ -854,6 +1023,26 @@ class BlackRelayApp {
     this.refreshHover();
     this.updateHud();
     this.syncHighlights();
+  }
+
+  async cycleFireMode() {
+    if (!this.battle || this.busy || this.battle.phase !== 'player') return;
+    const unit = this.battle.getUnitById(this.selectedId);
+    if (!unit?.alive) {
+      this.flashHint('先选择一支人类小队。', 'bad');
+      return;
+    }
+    const weapon = unit.weapon ?? unit.type?.weapon;
+    const modes = weapon?.modes ? Object.keys(weapon.modes) : [];
+    if (modes.length < 2) {
+      this.flashHint('当前武器只有单一射击模式。', 'warn');
+      return;
+    }
+    const current = modes.includes(unit.fireMode)
+      ? unit.fireMode
+      : weapon.defaultMode ?? modes[0];
+    const next = modes[(modes.indexOf(current) + 1) % modes.length];
+    await this.performLoadout('mode', next);
   }
 
   async performCapture(deviceId) {
@@ -1044,7 +1233,12 @@ class BlackRelayApp {
       return;
     }
     const wasResult = this.hud.isResultOpen();
+    window.clearTimeout(this.saveTimer);
+    this.saveRepository.clear();
+    this.savedEnvelope = null;
+    this.hud.setContinueAvailable(false);
     this.battle = this.createBattle();
+    this.battle.setOnStateChange(() => this.scheduleSave());
     this.selectedId = null;
     this.inspectId = null;
     this.lastUnitClick = null;
@@ -1087,6 +1281,7 @@ class BlackRelayApp {
   updateHud() {
     if (!this.battle) return;
     this.hud.update(this.battle, this.state());
+    this.scheduleSave();
   }
 
   syncHighlights() {
@@ -1290,6 +1485,12 @@ class BlackRelayApp {
       if (!textEntry && (key === 'q' || key === 'e')) {
         this.rotateView(key === 'q' ? -1 : 1);
         event.preventDefault();
+      } else if (!textEntry && key === 'c') {
+        void this.performToggleStance();
+        event.preventDefault();
+      } else if (!textEntry && key === 'x') {
+        void this.cycleFireMode();
+        event.preventDefault();
       }
       return;
     }
@@ -1316,6 +1517,18 @@ class BlackRelayApp {
 
     if (key === 'q' || key === 'e') {
       this.rotateView(key === 'q' ? -1 : 1);
+      event.preventDefault();
+      return;
+    }
+
+    if (key === 'c') {
+      void this.performToggleStance();
+      event.preventDefault();
+      return;
+    }
+
+    if (key === 'x') {
+      void this.cycleFireMode();
       event.preventDefault();
       return;
     }
@@ -1440,7 +1653,14 @@ class BlackRelayApp {
       case 'status':
         this.renderer.effects.add('ring', 620, {
           cell: event.unit,
-          color: event.kind === 'overwatch' ? '#7de9ff' : '#9bffc9',
+          color:
+            event.kind === 'overwatch'
+              ? '#7de9ff'
+              : event.kind === 'stance'
+                ? event.stance === 'crouched'
+                  ? '#ffd27d'
+                  : '#9bffc9'
+                : '#9bffc9',
         });
         this.updateHud();
         this.syncHighlights();

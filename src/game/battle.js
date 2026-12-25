@@ -5,6 +5,8 @@ import {
   coverAt,
   describeReason,
   hasLineOfSight,
+  isCrouched,
+  maxApFor,
   moraleLossForDamage,
   moraleState,
 } from '../core/rules.js';
@@ -34,7 +36,7 @@ const pause = (ms) =>
   });
 
 export class Battle {
-  constructor(level, { seed = freshSeed(), onEvent = null } = {}) {
+  constructor(level, { seed = freshSeed(), onEvent = null, snapshot = null } = {}) {
     this.level = level;
     this.seed = seed;
     this.rng = makeRng(seed);
@@ -46,12 +48,14 @@ export class Battle {
     this.logs = [];
     this.spawnedCount = 0;
     this.nextSpawnTag = 6;
+    this._enemyPhaseRunning = false;
     this.enemySide = level.enemySide ?? 'brood';
     this.devices = (level.devices ?? []).map((device) => ({
       ...device,
       online: true,
       captured: false,
       capturedBy: null,
+      capturedRound: null,
     }));
     this.stats = {
       shots: 0,
@@ -77,10 +81,235 @@ export class Battle {
       moraleRestores: 0,
       roofClimbs: 0,
       roofDescents: 0,
+      crouches: 0,
     };
     if (onEvent) this.listeners.push(onEvent);
     this._buildUnits();
+    this._initialUnitCount = this.units.length;
     this._validateDeployment();
+    if (snapshot) this._restoreSnapshot(snapshot);
+    else this._onStateChange?.();
+  }
+
+  setOnStateChange(listener) {
+    this._onStateChange = typeof listener === 'function' ? listener : null;
+  }
+
+  _restoreSnapshot(snapshot) {
+    const boundedCount = (value, max = 999999) =>
+      Number.isInteger(value) && value >= 0 && value <= max;
+    if (
+      !snapshot ||
+      !Number.isInteger(snapshot.seed) ||
+      snapshot.seed < 0 ||
+      snapshot.seed > 0xffffffff ||
+      !Number.isInteger(snapshot.rngState) ||
+      snapshot.rngState < 0 ||
+      snapshot.rngState > 0xffffffff ||
+      !Number.isInteger(snapshot.round) ||
+      snapshot.round < 1 ||
+      !['player', 'ended'].includes(snapshot.phase) ||
+      !Array.isArray(snapshot.units) ||
+      snapshot.units.length < this.units.length ||
+      snapshot.units.length > 128 ||
+      !Array.isArray(snapshot.devices) ||
+      !snapshot.stats ||
+      !Array.isArray(snapshot.logs)
+    ) {
+      throw new Error('Invalid battle snapshot');
+    }
+    const existing = new Map(this.units.map((unit) => [unit.tag, unit]));
+    const restored = [];
+    const occupied = new Set();
+    const tags = new Set();
+    const ids = new Set();
+    for (const saved of snapshot.units) {
+      if (
+        !saved ||
+        typeof saved.tag !== 'string' ||
+        tags.has(saved.tag) ||
+        typeof saved.id !== 'string' ||
+        ids.has(saved.id) ||
+        typeof saved.typeId !== 'string' ||
+        !Number.isInteger(saved.x) ||
+        !Number.isInteger(saved.y) ||
+        typeof saved.alive !== 'boolean' ||
+        !['player', this.enemySide].includes(saved.side)
+      ) {
+        throw new Error('Invalid unit snapshot');
+      }
+      tags.add(saved.tag);
+      ids.add(saved.id);
+      let unit = existing.get(saved.tag);
+      if (unit && unit.side !== saved.side) throw new Error('Invalid unit side in snapshot');
+      if (!unit) {
+        unit = createUnit({
+          typeId: saved.typeId,
+          x: saved.x,
+          y: saved.y,
+          tag: saved.tag,
+          side: saved.side,
+          unitTypes: this.level.unitTypes ?? this.level.UNIT_TYPES,
+          factions: this.level.factions ?? this.level.FACTIONS,
+        });
+      }
+      const tile = this.tile(saved.x, saved.y);
+      const key = keyOf(saved.x, saved.y);
+      if (
+        unit.typeId !== saved.typeId ||
+        !tile ||
+        (saved.alive && occupied.has(key)) ||
+        (saved.onRoof && !tile.roofAccess) ||
+        !Number.isFinite(saved.hp) ||
+        saved.hp < 0 ||
+        saved.hp > unit.maxHp ||
+        !Number.isFinite(saved.ap) ||
+        saved.ap < 0 ||
+        saved.ap > 8 ||
+        !Number.isFinite(saved.maxAp) ||
+        saved.maxAp < 0 ||
+        saved.maxAp > 8 ||
+        saved.ap > saved.maxAp ||
+        !boundedCount(saved.cooldown, 100) ||
+        !boundedCount(saved.marked, 100) ||
+        !boundedCount(saved.suppressed, 100) ||
+        (saved.missStreak != null && !boundedCount(saved.missStreak, 100)) ||
+        !boundedCount(saved.roundsFired) ||
+        !boundedCount(saved.reloads) ||
+        !boundedCount(saved.shield, 10000) ||
+        (saved.morale != null && (!Number.isFinite(saved.morale) || saved.morale < 0 || saved.morale > 100)) ||
+        (saved.ammo != null && typeof saved.ammo !== 'object')
+      ) {
+        throw new Error('Invalid unit state in snapshot');
+      }
+      if (saved.alive) occupied.add(key);
+      unit.id = saved.id;
+      unit.x = saved.x;
+      unit.y = saved.y;
+      unit.onRoof = Boolean(saved.onRoof);
+      unit.hp = saved.hp;
+      unit.morale = saved.morale;
+      unit.ap = saved.ap;
+      unit.maxAp = saved.maxAp;
+      unit.stance = saved.stance === 'crouched' ? 'crouched' : 'standing';
+      unit.stanceTouched = Boolean(saved.stanceTouched);
+      unit.hasMoved = Boolean(saved.hasMoved);
+      unit.hasAttacked = Boolean(saved.hasAttacked);
+      unit.cooldown = Math.max(0, Number(saved.cooldown) || 0);
+      unit.marked = Math.max(0, Number(saved.marked) || 0);
+      unit.shield = Math.max(0, Number(saved.shield) || 0);
+      unit.overwatch = Boolean(saved.overwatch);
+      unit.braced = Boolean(saved.braced);
+      unit.suppressed = Math.max(0, Number(saved.suppressed) || 0);
+      unit.missStreak = Math.max(0, Number(saved.missStreak) || 0);
+      unit.roundsFired = Math.max(0, Number(saved.roundsFired) || 0);
+      unit.reloads = Math.max(0, Number(saved.reloads) || 0);
+      unit.alive = Boolean(saved.alive);
+      unit.fireMode =
+        unit.weapon?.modes?.[saved.fireMode]
+          ? saved.fireMode
+          : unit.weapon?.defaultMode ?? 'single';
+      unit.ammoType =
+        unit.weapon?.ammoTypes?.[saved.ammoType] && saved.ammo?.[saved.ammoType]
+          ? saved.ammoType
+          : unit.ammoType;
+      if (unit.ammo && saved.ammo && typeof saved.ammo === 'object') {
+        for (const [ammoKey, slot] of Object.entries(unit.ammo)) {
+          const savedSlot = saved.ammo[ammoKey];
+          if (savedSlot && Number.isFinite(savedSlot.mag) && Number.isFinite(savedSlot.reserve)) {
+            slot.mag = Math.max(0, Math.min(unit.weapon.magSize, savedSlot.mag));
+            slot.reserve = Math.max(0, Math.min(999, savedSlot.reserve));
+          }
+        }
+      }
+      restored.push(unit);
+    }
+    this.units = restored;
+    if (tags.size < this._initialUnitCount) throw new Error('Snapshot is missing deployed units');
+    for (const unit of existing.values()) {
+      if (!tags.has(unit.tag)) throw new Error('Snapshot is missing a mission unit');
+    }
+    if (snapshot.devices.length !== this.devices.length) {
+      throw new Error('Snapshot device roster does not match the mission');
+    }
+    const savedDevices = new Map(snapshot.devices.map((device) => [device.id, device]));
+    if (savedDevices.size !== snapshot.devices.length) throw new Error('Duplicate device in snapshot');
+    for (const device of this.devices) {
+      const saved = savedDevices.get(device.id);
+      if (!saved || typeof saved.captured !== 'boolean' || typeof saved.online !== 'boolean') {
+        throw new Error('Invalid device snapshot');
+      }
+      device.captured = saved.captured;
+      device.capturedBy = typeof saved.capturedBy === 'string' ? saved.capturedBy : null;
+      device.capturedRound = Number.isInteger(saved.capturedRound) ? saved.capturedRound : null;
+      device.online = saved.online;
+    }
+    this.seed = snapshot.seed >>> 0;
+    this.rng = makeRng(this.seed, snapshot.rngState >>> 0);
+    this.round = snapshot.round;
+    this.phase = snapshot.phase;
+    this.endState = snapshot.endState ? structuredClone(snapshot.endState) : null;
+    for (const value of Object.values(snapshot.stats)) {
+      if (!Number.isFinite(value) || value < 0) throw new Error('Invalid statistics in snapshot');
+    }
+    this.stats = { ...this.stats, ...snapshot.stats };
+    this.spawnedCount = Math.max(0, Number(snapshot.spawnedCount) || 0);
+    this.nextSpawnTag = Math.max(1, Number(snapshot.nextSpawnTag) || 1);
+    this.logs = snapshot.logs.slice(-500).map((entry) => ({ ...entry }));
+  }
+
+  createSnapshot() {
+    if (!['player', 'ended'].includes(this.phase) || this._enemyPhaseRunning) {
+      throw new Error('Cannot save during an unresolved enemy phase');
+    }
+    return {
+      seed: this.seed,
+      rngState: this.rng.getState(),
+      round: this.round,
+      phase: this.phase,
+      endState: this.endState ? structuredClone(this.endState) : null,
+      units: this.units.map((unit) => ({
+        id: unit.id,
+        typeId: unit.typeId,
+        tag: unit.tag,
+        side: unit.side,
+        x: unit.x,
+        y: unit.y,
+        onRoof: unit.onRoof,
+        hp: unit.hp,
+        morale: unit.morale,
+        ap: unit.ap,
+        maxAp: unit.maxAp,
+        stance: unit.stance,
+        stanceTouched: unit.stanceTouched,
+        hasMoved: unit.hasMoved,
+        hasAttacked: unit.hasAttacked,
+        cooldown: unit.cooldown,
+        marked: unit.marked,
+        shield: unit.shield,
+        overwatch: unit.overwatch,
+        braced: unit.braced,
+        suppressed: unit.suppressed,
+        missStreak: unit.missStreak ?? 0,
+        roundsFired: unit.roundsFired,
+        reloads: unit.reloads,
+        alive: unit.alive,
+        fireMode: unit.fireMode,
+        ammoType: unit.ammoType,
+        ammo: unit.ammo ? structuredClone(unit.ammo) : null,
+      })),
+      devices: this.devices.map(({ id, captured, capturedBy, capturedRound, online }) => ({
+        id,
+        captured,
+        capturedBy,
+        capturedRound,
+        online,
+      })),
+      stats: { ...this.stats },
+      spawnedCount: this.spawnedCount,
+      nextSpawnTag: this.nextSpawnTag,
+      logs: this.logs.slice(-500).map((entry) => ({ ...entry })),
+    };
   }
 
   async start() {
@@ -147,6 +376,7 @@ export class Battle {
   }
 
   async _emit(event) {
+    this._onStateChange?.();
     for (const listener of this.listeners) {
       try {
         const result = listener(event, this);
@@ -166,6 +396,7 @@ export class Battle {
       at: this.logs.length,
     };
     this.logs.push(entry);
+    this._onStateChange?.();
     await this._emit({ type: 'log', entry });
     return entry;
   }
@@ -179,6 +410,7 @@ export class Battle {
       at: this.logs.length,
     };
     this.logs.push(entry);
+    this._onStateChange?.();
     this.listeners.forEach((listener) => {
       try {
         listener({ type: 'log', entry }, this);
@@ -354,6 +586,7 @@ export class Battle {
     unit.onRoof = true;
     unit.ap = Math.max(0, unit.ap - 1);
     unit.hasMoved = true;
+    this._breakCrouch(unit);
     this.stats.roofClimbs += 1;
     await this._emit({
       type: 'roof',
@@ -384,6 +617,7 @@ export class Battle {
     unit.onRoof = false;
     unit.ap = Math.max(0, unit.ap - 1);
     unit.hasMoved = true;
+    this._breakCrouch(unit);
     this.stats.roofDescents += 1;
     await this._emit({
       type: 'roof',
@@ -412,6 +646,27 @@ export class Battle {
         manhattan(unit, target) === 1,
     );
     return Math.min(24, flankers.length * RULES.packBonus);
+  }
+
+  _flankBonusFor(attacker, target) {
+    if (!attacker?.alive || !target?.alive || attacker.id === target.id) return 0;
+    const sx = Math.sign(attacker.x - target.x);
+    const sy = Math.sign(attacker.y - target.y);
+    const oppositeCells = [];
+    if (sx !== 0) oppositeCells.push({ x: target.x - sx, y: target.y });
+    if (sy !== 0) oppositeCells.push({ x: target.x, y: target.y - sy });
+    if (oppositeCells.length === 0) return 0;
+    const allies =
+      target.side === 'player' ? this.getHostiles() : this.getPlayerUnits();
+    const flanking = allies.some(
+      (unit) =>
+        unit.alive &&
+        unit.id !== attacker.id &&
+        oppositeCells.some(
+          (cell) => unit.x === cell.x && unit.y === cell.y,
+        ),
+    );
+    return flanking ? RULES.flankAccuracy : 0;
   }
 
   loadoutFor(unit, { reaction = false } = {}) {
@@ -475,16 +730,18 @@ export class Battle {
       defender,
       from,
       packBonus: this.packBonusFor(attacker, defender),
+      flankBonus: this._flankBonusFor(attacker, defender),
+      deviceBonus:
+        attacker.side === 'player' && this.deviceEffect('accuracy') ? 8 : 0,
+      badLuckBonus: Math.min(
+        RULES.badLuckCap,
+        (attacker.missStreak ?? 0) * RULES.badLuckStep,
+      ),
       reaction,
     });
-    const deviceBonus =
-      attacker.side === 'player' && this.deviceEffect('accuracy') ? 8 : 0;
-    if (deviceBonus) {
-      base.chance = clamp(base.chance + deviceBonus, 5, 98);
-      base.deviceBonus = deviceBonus;
-    } else {
-      base.deviceBonus = 0;
-    }
+    base.deviceBonus = base.deviceBonus ?? 0;
+    base.flankBonus = base.flankBonus ?? 0;
+    base.badLuckBonus = base.badLuckBonus ?? 0;
     const slot = shooter.ammoType
       ? this.currentAmmo(attacker, shooter.ammoType)
       : null;
@@ -704,6 +961,7 @@ export class Battle {
     unit.y = steps[steps.length - 1].y;
     unit.ap = Math.max(0, unit.ap - 1);
     unit.hasMoved = true;
+    this._breakCrouch(unit);
 
     await this._emit({ type: 'move', unit, from, path: steps });
     if (text) await this._say(text, tone);
@@ -751,6 +1009,53 @@ export class Battle {
     const guard = this._guardPlayerAction(unit);
     if (guard) return guard;
     return ok();
+  }
+
+  _breakCrouch(unit) {
+    unit.stance = 'standing';
+    unit.maxAp = maxApFor(unit);
+    unit.stanceTouched = true;
+    unit.ap = Math.min(unit.ap, unit.maxAp);
+  }
+
+  canToggleCrouch(unit) {
+    if (this.phase !== 'player') return fail('NOT_YOUR_TURN');
+    if (!unit || !unit.alive || unit.side !== 'player') {
+      return fail('INVALID_TARGET');
+    }
+    return ok();
+  }
+
+  async toggleCrouch(unit) {
+    const check = this.canToggleCrouch(unit);
+    if (!check.ok) return check;
+    const crouching = !isCrouched(unit);
+    if (crouching) {
+      unit.stance = 'crouched';
+      unit.maxAp = maxApFor(unit);
+      if (!unit.stanceTouched && unit.ap > 0) {
+        unit.ap = Math.min(unit.maxAp, unit.ap + RULES.crouchApBonus);
+      }
+    } else {
+      unit.stance = 'standing';
+      unit.maxAp = maxApFor(unit);
+      unit.ap = Math.min(unit.ap, unit.maxAp);
+    }
+    unit.stanceTouched = true;
+    this.stats.crouches += 1;
+    await this._emit({
+      type: 'status',
+      kind: 'stance',
+      unit,
+      stance: unit.stance,
+    });
+    await this._say(
+      crouching
+        ? `${unitLabel(unit)} 切换为蹲姿：命中 +${RULES.crouchAccuracy} · 受击 −${RULES.crouchEvasion} · 行动点上限 +${RULES.crouchApBonus}`
+        : `${unitLabel(unit)} 起身恢复站姿：行动点上限 ${RULES.baseAp}`,
+      crouching ? 'accent' : 'info',
+    );
+    return ok({ stance: unit.stance });
   }
 
   async setOverwatch(unit) {
@@ -841,6 +1146,11 @@ export class Battle {
     const roll = Math.floor(this.rng() * 100) + 1;
     const hit = roll <= profile.chance;
     const crit = hit && this.rng() < profile.critChance;
+    if (hit) {
+      attacker.missStreak = 0;
+    } else {
+      attacker.missStreak = Math.min(99, (attacker.missStreak ?? 0) + 1);
+    }
     const hpBefore = target.hp;
     const shieldBefore = target.shield;
     const moraleBefore = target.morale ?? null;
@@ -849,6 +1159,7 @@ export class Battle {
     let shieldAbsorbed = 0;
     let rawDamage = 0;
     let suppressionApplied = 0;
+    let nearMissSuppression = 0;
     let moraleLost = 0;
     let moraleBroke = false;
 
@@ -885,15 +1196,18 @@ export class Battle {
         !target.objective &&
         !target.immobile
       ) {
-        const before = target.suppressed;
-        target.suppressed = Math.max(
-          target.suppressed,
-          Math.max(1, attacker.suppress),
+        const effective = Math.max(
+          0,
+          attacker.suppress - (target.suppressionResistance ?? 0),
         );
-        if (target.suppressed > before) {
-          suppressionApplied = target.suppressed - before;
-          target.overwatch = false;
-          this.stats.suppressions += 1;
+        const before = target.suppressed;
+        if (effective >= 1) {
+          target.suppressed = Math.max(target.suppressed, effective);
+          if (target.suppressed > before) {
+            suppressionApplied = target.suppressed - before;
+            target.overwatch = false;
+            this.stats.suppressions += 1;
+          }
         }
       }
       if (
@@ -911,6 +1225,27 @@ export class Battle {
         moraleLost = Math.max(0, before - target.morale);
         moraleBroke = stateBefore !== moraleState(target.morale);
         if (moraleBroke) this.stats.moraleBreaks += 1;
+      }
+    }
+
+    if (
+      !hit &&
+      !reaction &&
+      attacker.suppress > 0 &&
+      target.alive &&
+      target.hp > 0 &&
+      !target.objective &&
+      !target.immobile
+    ) {
+      const effective = Math.max(0, 1 - (target.suppressionResistance ?? 0));
+      if (effective >= 1) {
+        const before = target.suppressed;
+        target.suppressed = Math.max(target.suppressed, effective);
+        if (target.suppressed > before) {
+          nearMissSuppression = target.suppressed - before;
+          target.overwatch = false;
+          this.stats.suppressions += 1;
+        }
       }
     }
 
@@ -932,6 +1267,7 @@ export class Battle {
       killed,
       reaction,
       suppressionApplied,
+      nearMissSuppression,
       moraleBefore,
       moraleAfter: target.morale ?? null,
       moraleLost,
@@ -952,7 +1288,9 @@ export class Battle {
       await this._say(
         `${unitLabel(attacker)} ${fireLabel}未命中 ${unitLabel(
           target,
-        )}（命中率 ${profile.chance}%，掷 ${roll}）`,
+        )}（命中率 ${profile.chance}%，掷 ${roll}）${
+          nearMissSuppression > 0 ? ' · 近失压制' : ''
+        }`,
         attacker.side === 'player' ? 'warn' : 'bad',
       );
     } else {
@@ -1008,6 +1346,7 @@ export class Battle {
       killed,
       reaction,
       suppressionApplied,
+      nearMissSuppression,
       moraleLost,
       moraleBroke,
       magazine: slot?.mag ?? null,
@@ -1120,11 +1459,13 @@ export class Battle {
         if (!victim.alive || victim.objective || victim.immobile) continue;
         if (victim.id !== target.id && manhattan(victim, target) > 1) continue;
         if (!hasLineOfSight(this.level, unit, victim)) continue;
-        const before = victim.suppressed;
-        victim.suppressed = Math.max(
-          victim.suppressed,
-          RULES.suppressionDuration,
+        const duration = Math.max(
+          0,
+          RULES.suppressionDuration - (victim.suppressionResistance ?? 0),
         );
+        if (duration < 1) continue;
+        const before = victim.suppressed;
+        victim.suppressed = Math.max(victim.suppressed, duration);
         victim.overwatch = false;
         if (victim.suppressed > before) {
           affected.push(victim);
@@ -1238,7 +1579,12 @@ export class Battle {
       unit.marked = Math.max(0, unit.marked - 1);
       unit.suppressed = Math.max(0, unit.suppressed - 1);
       if (unit.side !== 'player') continue;
-      unit.ap = 2;
+      // A squad that begins the round already crouched has already received
+      // the third AP. Standing up and crouching again this turn must not
+      // refund it.
+      unit.stanceTouched = isCrouched(unit);
+      unit.maxAp = maxApFor(unit);
+      unit.ap = unit.maxAp;
       unit.hasMoved = false;
       unit.hasAttacked = false;
       unit.overwatch = false;
@@ -1315,19 +1661,26 @@ export class Battle {
       }
     }
     this.phase = 'enemy';
+    this._enemyPhaseRunning = true;
     await this._emit({ type: 'phase', phase: 'enemy', round: this.round });
     await this._say(
       `敌军回合 · ${this.level.enemyShort ?? '敌方'}开始行动`,
       'warn',
     );
-    await this._enemyPhase();
+    try {
+      await this._enemyPhase();
+    } finally {
+      this._enemyPhaseRunning = false;
+    }
     return ok();
   }
 
   async _enemyPhase() {
     const actors = this.getHostiles().filter((unit) => unit.alive);
     for (const unit of actors) {
-      unit.ap = 2;
+      unit.stanceTouched = isCrouched(unit);
+      unit.maxAp = maxApFor(unit);
+      unit.ap = unit.maxAp;
       unit.hasMoved = false;
       unit.hasAttacked = false;
       unit.overwatch = false;
@@ -1474,12 +1827,104 @@ export class Battle {
 
   _enemyTargetScore(unit, target, profile) {
     let score = profile.chance;
+    const tactics = this._enemyTactics(unit);
     if (target.marked > 0) score += 22;
     if (target.morale != null && moraleState(target.morale) === 'pinned') {
       score += 18;
     }
     if (profile.damage >= effectiveHp(target)) score += 30;
+    if (tactics.antiArmor && (target.vehicle || target.armor >= 3)) score += 38;
+    if (tactics.precision && target.hp <= target.maxHp * 0.55) score += 12;
+    if (tactics.suppression && target.overwatch) score += 24;
+    if (tactics.raider) {
+      const support = this.getPlayerUnits().filter(
+        (ally) => ally.alive && ally.id !== target.id && manhattan(ally, target) <= 2,
+      ).length;
+      score -= support * 9;
+    }
+    if (tactics.leader) {
+      const nearbyHostiles = this.getHostiles().filter(
+        (ally) => ally.alive && ally.id !== unit.id && manhattan(ally, target) <= 3,
+      ).length;
+      score += Math.min(nearbyHostiles, 3) * 4;
+    }
     return score - effectiveHp(target) * 0.35;
+  }
+
+  _enemyTactics(unit) {
+    switch (unit.typeId) {
+      case 'ash_breacher':
+        return {
+          desiredRange: 2,
+          rangeWeight: 2.8,
+          coverWeight: 0.8,
+          exposureWeight: 18,
+          assault: true,
+        };
+      case 'ash_raider':
+        return {
+          desiredRange: 3,
+          rangeWeight: 2.1,
+          coverWeight: 0.5,
+          exposureWeight: 9,
+          raider: true,
+        };
+      case 'ash_marksman':
+        return {
+          desiredRange: unit.optimal ?? 7,
+          rangeWeight: 1.7,
+          coverWeight: 2.4,
+          elevationWeight: 5,
+          exposureWeight: 16,
+          precision: true,
+        };
+      case 'ash_lancer':
+        return {
+          desiredRange: unit.optimal ?? 6,
+          rangeWeight: 1.3,
+          coverWeight: 1.8,
+          elevationWeight: 2,
+          exposureWeight: 14,
+          antiArmor: true,
+        };
+      case 'ash_gunner':
+        return {
+          desiredRange: unit.optimal ?? 5,
+          rangeWeight: 1.1,
+          coverWeight: 3,
+          elevationWeight: 1.2,
+          exposureWeight: 18,
+          suppression: true,
+          anchor: true,
+        };
+      case 'ash_shieldbearer':
+        return {
+          desiredRange: 2,
+          rangeWeight: 1.5,
+          coverWeight: 1.2,
+          elevationWeight: 0.2,
+          exposureWeight: 7,
+          assault: true,
+          screen: true,
+        };
+      case 'ash_leader':
+        return {
+          desiredRange: unit.optimal ?? 4,
+          rangeWeight: 1.3,
+          coverWeight: 1.8,
+          elevationWeight: 1,
+          exposureWeight: 15,
+          leader: true,
+        };
+      default:
+        return {
+          desiredRange: unit.optimal ?? Math.min(unit.range ?? 4, 4),
+          rangeWeight: 1,
+          coverWeight: 2,
+          elevationWeight: 0.3,
+          exposureWeight: 14,
+        };
+    }
   }
 
   _chooseEnemyShot(unit, targets) {
@@ -1512,20 +1957,46 @@ export class Battle {
         target.side === 'player' &&
         this._enemyProfileUsable(this.getAttackProfile(unit, target, node)),
     );
-    const nearest = targets.reduce(
-      (best, target) => Math.min(best, manhattan(node, target)),
-      Infinity,
+    const tactics = this._enemyTactics(unit);
+    const nearestTarget = targets.reduce(
+      (best, target) =>
+        target.alive && (!best || manhattan(node, target) < manhattan(node, best))
+          ? target
+          : best,
+      null,
     );
+    const nearest = nearestTarget ? manhattan(node, nearestTarget) : Infinity;
     const cover = coverAt(this.level, node.x, node.y);
     const elevation = this.tile(node.x, node.y)?.elevation ?? 0;
     const exposure = this._enemyOverwatchExposure(node, targets);
     const canAttack = eligible.length > 0;
+    const rangeFit = Number.isFinite(nearest)
+      ? -Math.abs(nearest - tactics.desiredRange) * tactics.rangeWeight
+      : 0;
+    let cohesion = 0;
+    if (tactics.leader) {
+      const nearby = this.getHostiles().filter(
+        (ally) => ally.alive && ally.id !== unit.id && manhattan(node, ally) <= 3,
+      ).length;
+      cohesion = Math.min(nearby, 2) * 5;
+    }
+    if (tactics.screen) {
+      const nearestSquadmate = this.getHostiles().reduce(
+        (best, ally) => ally.alive && ally.id !== unit.id
+          ? Math.min(best, manhattan(node, ally))
+          : best,
+        Infinity,
+      );
+      if (nearestSquadmate <= 2) cohesion += 5;
+    }
     const base =
-      cover * (afterShot ? 2.8 : 2) +
-      elevation * 0.3 -
-      exposure * 14 -
-      (Number.isFinite(nearest) ? nearest * (afterShot ? 0.2 : 0.8) : 0);
-    return base + (afterShot ? 0 : canAttack ? 60 : 0);
+      cover * tactics.coverWeight * (afterShot ? 1.15 : 1) +
+      elevation * (tactics.elevationWeight ?? 0.3) -
+      exposure * tactics.exposureWeight +
+      rangeFit +
+      cohesion -
+      (Number.isFinite(nearest) ? nearest * (afterShot ? 0.08 : tactics.assault ? 0.12 : 0.3) : 0);
+    return base + (afterShot ? 0 : canAttack ? 60 : 0) - (afterShot && tactics.anchor ? 5 : 0);
   }
 
   _bestEnemyMove(unit, targets, { afterShot = false } = {}) {

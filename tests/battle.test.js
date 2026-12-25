@@ -1,11 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { LEVEL_01 } from '../src/content/level01.js';
+import { MISSION_01 } from '../src/content/mission01.js';
 import { Battle } from '../src/game/battle.js';
-import { damageAfterArmor, moraleState } from '../src/core/rules.js';
+import { RULES, damageAfterArmor, isCrouched, moraleState } from '../src/core/rules.js';
 
 async function freshBattle(seed = 7) {
   const battle = new Battle(LEVEL_01, { seed });
+  await battle.start();
+  return battle;
+}
+
+async function freshMission(seed = 7) {
+  const battle = new Battle(MISSION_01, { seed });
   await battle.start();
   return battle;
 }
@@ -370,6 +377,66 @@ test('enemy AI prioritizes a marked, pinned target', async () => {
   assert.equal(choice.target, marked);
 });
 
+test('Ash unit roles drive distinct movement and target priorities', async () => {
+  const battle = new Battle(MISSION_01, { seed: 14 });
+  await battle.start();
+  const findEnemy = (typeId) => battle.getHostiles().find((unit) => unit.typeId === typeId);
+  const breacher = findEnemy('ash_breacher');
+  const marksman = findEnemy('ash_marksman');
+  const gunner = findEnemy('ash_gunner');
+  const lancer = findEnemy('ash_lancer');
+  const raider = findEnemy('ash_raider');
+  const shield = findEnemy('ash_shieldbearer');
+
+  assert.ok(battle._enemyTactics(breacher).desiredRange < battle._enemyTactics(marksman).desiredRange);
+  assert.ok(battle._enemyTactics(gunner).anchor);
+  assert.ok(battle._enemyTactics(shield).screen);
+  assert.ok(battle._enemyTactics(raider).raider);
+
+  const [vehicle, infantry] = battle.getPlayerUnits();
+  vehicle.vehicle = true;
+  vehicle.armor = 4;
+  vehicle.hp = vehicle.maxHp = 20;
+  infantry.vehicle = false;
+  infantry.armor = 1;
+  infantry.hp = infantry.maxHp = 20;
+  const lancerProfile = { chance: 70, damage: 1 };
+  assert.ok(
+    battle._enemyTargetScore(lancer, vehicle, lancerProfile) >
+      battle._enemyTargetScore(lancer, infantry, lancerProfile),
+    'the anti-armor lancer should select armored targets first',
+  );
+
+  const [overwatching, passive] = battle.getPlayerUnits().slice(2);
+  overwatching.overwatch = true;
+  passive.overwatch = false;
+  const gunnerProfile = { chance: 70, damage: 1 };
+  assert.ok(
+    battle._enemyTargetScore(gunner, overwatching, gunnerProfile) >
+      battle._enemyTargetScore(gunner, passive, gunnerProfile),
+    'the gunner should prioritize disrupting an overwatch lane',
+  );
+});
+
+test('raiders prefer isolated targets over targets protected by nearby squadmates', async () => {
+  const battle = new Battle(MISSION_01, { seed: 15 });
+  await battle.start();
+  const raider = battle.getHostiles().find((unit) => unit.typeId === 'ash_raider');
+  const [isolated, protectedTarget, coverA, coverB] = battle.getPlayerUnits();
+  isolated.x = 2;
+  isolated.y = 2;
+  protectedTarget.x = 10;
+  protectedTarget.y = 10;
+  coverA.x = 11;
+  coverA.y = 10;
+  coverB.x = 9;
+  coverB.y = 10;
+  const profile = { chance: 70, damage: 1 };
+  const aloneScore = battle._enemyTargetScore(raider, isolated, profile);
+  const protectedScore = battle._enemyTargetScore(raider, protectedTarget, profile);
+  assert.ok(aloneScore > protectedScore);
+});
+
 test('enemy AI advances from deployment and opens fire within three rounds', async () => {
   const battle = await freshBattle(21);
   const before = new Map(
@@ -388,4 +455,293 @@ test('enemy AI advances from deployment and opens fire within three rounds', asy
   assert.ok(advanced, 'at least one hostile should leave its deployment cell');
   assert.ok(battle.stats.shots > 0, 'the brood should open fire instead of hunkering forever');
   assert.ok(battle.stats.damageTaken > 0, 'the brood should be able to reach a squad member');
+});
+
+test('crouching grants one bonus AP per turn and exposes the stance to hit math', async () => {
+  const battle = await freshBattle();
+  const unit = battle.getPlayerUnits().find((entry) => entry.tag === 'H-01');
+  const enemy = battle.getHostiles()[0];
+  const before = battle.getAttackProfile(unit, enemy);
+  const events = [];
+  battle.onEvent((event) => events.push(event));
+
+  assert.equal(unit.stance, 'standing');
+  assert.equal(unit.ap, 2);
+  assert.equal(unit.maxAp, 2);
+  const entered = await battle.toggleCrouch(unit);
+  assert.equal(entered.ok, true);
+  assert.equal(isCrouched(unit), true);
+  assert.equal(unit.ap, 3);
+  assert.equal(unit.maxAp, 3);
+  assert.equal(unit.stanceTouched, true);
+  assert.equal(battle.stats.crouches, 1);
+  const after = battle.getAttackProfile(unit, enemy);
+  assert.equal(after.crouchAccuracy, 10);
+  assert.equal(after.chance, Math.min(95, before.chance + 10));
+  assert.ok(events.some((event) => event.type === 'status' && event.kind === 'stance' && event.stance === 'crouched'));
+
+  const stood = await battle.toggleCrouch(unit);
+  assert.equal(stood.ok, true);
+  assert.equal(isCrouched(unit), false);
+  assert.equal(unit.ap, 2);
+  assert.equal(unit.maxAp, 2);
+  const reentered = await battle.toggleCrouch(unit);
+  assert.equal(reentered.ok, true);
+  assert.equal(isCrouched(unit), true);
+  assert.equal(unit.ap, 2, 're-entering in the same turn must not grant another AP');
+  assert.equal(unit.maxAp, 3);
+  assert.equal(battle.stats.crouches, 3);
+
+  const destination = battle
+    .reachableCellsFor(unit)
+    .find((node) => node.cost > 0 && !battle.unitAt(node.x, node.y));
+  assert.ok(destination, 'expected a reachable move from the opening cell');
+  const moved = await battle.moveUnit(unit, destination);
+  assert.equal(moved.ok, true);
+  assert.equal(isCrouched(unit), false, 'moving must break crouch');
+  assert.equal(unit.maxAp, 2);
+  assert.equal(unit.ap, 1);
+  await battle.toggleCrouch(unit);
+  assert.equal(unit.ap, 1, 'a move already used the once-per-turn AP bonus');
+  assert.equal(unit.maxAp, 3);
+
+  const restored = await freshBattle();
+  const second = restored.getPlayerUnits().find((entry) => entry.tag === 'H-01');
+  await restored.toggleCrouch(second);
+  second.ap = 0;
+  await restored.startPlayerRound();
+  assert.equal(isCrouched(second), true);
+  assert.equal(second.stanceTouched, true, 'a round that starts crouched must not refund the bonus');
+  assert.equal(second.maxAp, 3);
+  assert.equal(second.ap, 3, 'a crouched unit starts its next turn with three AP');
+  await restored.toggleCrouch(second);
+  assert.equal(second.ap, 2);
+  await restored.toggleCrouch(second);
+  assert.equal(second.ap, 2, 'standing and re-crouching after spending must not farm AP');
+
+  const standingTurn = await freshBattle();
+  const fourth = standingTurn.getPlayerUnits().find((entry) => entry.tag === 'H-01');
+  await standingTurn.toggleCrouch(fourth);
+  await standingTurn.toggleCrouch(fourth);
+  await standingTurn.startPlayerRound();
+  assert.equal(fourth.stanceTouched, false, 'a standing unit gets a fresh crouch opportunity next round');
+  assert.equal(fourth.ap, 2);
+  await standingTurn.toggleCrouch(fourth);
+  assert.equal(isCrouched(fourth), true);
+  assert.equal(fourth.ap, 3, 'a fresh turn allows the crouch AP bonus again');
+});
+
+test('enemy units cannot toggle the player crouch stance', async () => {
+  const battle = await freshBattle();
+  const enemy = battle.getHostiles()[0];
+  const check = battle.canToggleCrouch(enemy);
+  assert.equal(check.ok, false);
+  assert.equal(check.reason, 'INVALID_TARGET');
+  const result = await battle.toggleCrouch(enemy);
+  assert.equal(result.ok, false);
+  assert.equal(enemy.stance, 'standing');
+  assert.equal(isCrouched(enemy), false);
+});
+
+function parkEveryoneElse(battle, keep) {
+  const keepIds = new Set(keep.map((unit) => unit.id));
+  let slot = 0;
+  for (const unit of battle.units) {
+    if (keepIds.has(unit.id)) continue;
+    unit.x = slot % 2;
+    unit.y = battle.level.map.height - 1 - Math.floor(slot / 2);
+    slot += 1;
+  }
+}
+
+function oppositeCellsOf(attacker, target) {
+  const sx = Math.sign(attacker.x - target.x);
+  const sy = Math.sign(attacker.y - target.y);
+  const cells = [];
+  if (sx !== 0) cells.push({ x: target.x - sx, y: target.y });
+  if (sy !== 0) cells.push({ x: target.x, y: target.y - sy });
+  return cells;
+}
+
+test('an ally on the opposite side of the target grants the flank bonus', async () => {
+  const battle = await freshBattle();
+  const attacker = battle.getPlayerUnits().find((entry) => entry.tag === 'H-01');
+  const target = battle.getHostiles().find((entry) => entry.tag === 'B-01');
+  const ally = battle.getPlayerUnits().find((entry) => entry.tag === 'H-02');
+  placeTarget(battle, attacker, target);
+  parkEveryoneElse(battle, [attacker, target, ally]);
+
+  const withoutAlly = battle.getAttackProfile(attacker, target);
+  assert.equal(withoutAlly.flankBonus, 0);
+
+  const cell = oppositeCellsOf(attacker, target)[0];
+  ally.x = cell.x;
+  ally.y = cell.y;
+  const flanked = battle.getAttackProfile(attacker, target);
+  assert.equal(flanked.flankBonus, RULES.flankAccuracy);
+  assert.equal(
+    flanked.chance,
+    Math.min(RULES.maxHitChance, withoutAlly.chance + RULES.flankAccuracy),
+  );
+});
+
+test('flank bonus needs opposite-side adjacency and works for enemies too', async () => {
+  const battle = await freshBattle();
+  const attacker = battle.getPlayerUnits().find((entry) => entry.tag === 'H-01');
+  const target = battle.getHostiles().find((entry) => entry.tag === 'B-01');
+  const ally = battle.getPlayerUnits().find((entry) => entry.tag === 'H-02');
+  placeTarget(battle, attacker, target);
+  parkEveryoneElse(battle, [attacker, target, ally]);
+  const cell = oppositeCellsOf(attacker, target)[0];
+
+  ally.x = attacker.x + (attacker.x - target.x === 0 ? 0 : Math.sign(target.x - attacker.x));
+  ally.y = attacker.y + (attacker.y - target.y === 0 ? 0 : Math.sign(target.y - attacker.y));
+  if (ally.x === attacker.x && ally.y === attacker.y) ally.x += 1;
+  assert.equal(battle.getAttackProfile(attacker, target).flankBonus, 0, 'same side as the shooter');
+
+  ally.x = cell.x + Math.sign(cell.x - target.x || 1);
+  ally.y = cell.y;
+  if (ally.x === target.x && ally.y === target.y) ally.x += 1;
+  assert.equal(battle.getAttackProfile(attacker, target).flankBonus, 0, 'adjacent but not opposite');
+
+  const enemy = battle.getHostiles().find((entry) => entry.tag === 'B-02');
+  const helper = battle.getHostiles().find((entry) => entry.tag === 'B-03');
+  parkEveryoneElse(battle, [enemy, attacker, helper]);
+  placeTarget(battle, enemy, attacker);
+  const enemyCell = oppositeCellsOf(enemy, attacker)[0];
+  assert.equal(battle.getAttackProfile(enemy, attacker).flankBonus, 0);
+  helper.x = enemyCell.x;
+  helper.y = enemyCell.y;
+  assert.equal(battle.getAttackProfile(enemy, attacker).flankBonus, RULES.flankAccuracy);
+});
+
+test('device accuracy bonus joins the unified chance calculation', async () => {
+  const battle = new Battle(MISSION_01, { seed: 21 });
+  await battle.start();
+  const attacker = battle.getPlayerUnits().find((entry) => entry.tag === 'H-01');
+  const target = battle.getHostiles().find((entry) => entry.typeId === 'ash_rifleman');
+  placeTarget(battle, attacker, target);
+  const before = battle.getAttackProfile(attacker, target);
+  const device = battle.getDevice('surveillance');
+  assert.ok(device, 'surveillance device expected on level 01');
+  device.captured = true;
+  const after = battle.getAttackProfile(attacker, target);
+  assert.equal(after.deviceBonus, 8);
+  assert.equal(after.chance, Math.min(RULES.maxHitChance, before.chance + 8));
+});
+
+test('miss streak grants a capped bonus and resets on hit', async () => {
+  const battle = await freshBattle(1);
+  const attacker = battle.getPlayerUnits().find((entry) => entry.tag === 'H-01');
+  const target = battle.getHostiles().find((entry) => entry.tag === 'B-01');
+  placeTarget(battle, attacker, target);
+  const base = battle.getAttackProfile(attacker, target).chance;
+
+  attacker.missStreak = 3;
+  assert.equal(
+    battle.getAttackProfile(attacker, target).chance,
+    Math.min(RULES.maxHitChance, base + RULES.badLuckCap),
+  );
+
+  battle.rng = () => 0.99;
+  const miss = await battle.attack(attacker, target);
+  assert.equal(miss.ok, true, JSON.stringify(miss));
+  assert.equal(miss.hit, false);
+  assert.equal(miss.profile.badLuckBonus, RULES.badLuckCap);
+  assert.equal(attacker.missStreak, 4);
+
+  attacker.hasAttacked = false;
+  attacker.ap = 2;
+  battle.rng = () => 0;
+  const hit = await battle.attack(attacker, target);
+  assert.equal(hit.ok, true);
+  assert.equal(hit.hit, true);
+  assert.equal(attacker.missStreak, 0);
+});
+
+test('suppression resistance scales suppression from hits and near misses', async () => {
+  const battle = await freshMission(4);
+  const gunner = battle.getPlayerUnits().find((entry) => entry.tag === 'H-02');
+  const rifleman = battle.getHostiles().find((entry) => entry.typeId === 'ash_rifleman');
+  const lancer = battle.getHostiles().find((entry) => entry.typeId === 'ash_lancer');
+  const shield = battle.getHostiles().find((entry) => entry.typeId === 'ash_shieldbearer');
+  assert.ok(rifleman && lancer && shield, 'mission hostiles expected');
+  assert.equal(rifleman.suppressionResistance, 0);
+  assert.equal(lancer.suppressionResistance, 1);
+  assert.equal(shield.suppressionResistance, 3);
+
+  battle.rng = () => 0;
+  placeTarget(battle, gunner, rifleman);
+  const hitResult = await battle.attack(gunner, rifleman);
+  assert.equal(hitResult.ok, true, JSON.stringify(hitResult));
+  assert.equal(hitResult.suppressionApplied, 2);
+  assert.equal(rifleman.suppressed, 2);
+
+  gunner.hasAttacked = false;
+  gunner.ap = 2;
+  placeTarget(battle, gunner, lancer);
+  const lancerResult = await battle.attack(gunner, lancer);
+  assert.equal(lancerResult.suppressionApplied, 1);
+  assert.equal(lancer.suppressed, 1);
+
+  gunner.hasAttacked = false;
+  gunner.ap = 2;
+  placeTarget(battle, gunner, shield);
+  const shieldResult = await battle.attack(gunner, shield);
+  assert.equal(shieldResult.suppressionApplied, 0);
+  assert.equal(shield.suppressed, 0);
+  assert.ok(shieldResult.damage > 0, 'resistance only softens suppression');
+
+  gunner.hasAttacked = false;
+  gunner.ap = 2;
+  rifleman.suppressed = 0;
+  battle.rng = () => 0.99;
+  placeTarget(battle, gunner, rifleman);
+  const nearMiss = await battle.attack(gunner, rifleman);
+  assert.equal(nearMiss.ok, true, JSON.stringify(nearMiss));
+  assert.equal(nearMiss.hit, false);
+  assert.equal(nearMiss.nearMissSuppression, 1);
+  assert.equal(rifleman.suppressed, 1);
+
+  gunner.hasAttacked = false;
+  gunner.ap = 2;
+  lancer.suppressed = 0;
+  battle.rng = () => 0.99;
+  placeTarget(battle, gunner, lancer);
+  const lancerMiss = await battle.attack(gunner, lancer);
+  assert.equal(lancerMiss.hit, false);
+  assert.equal(lancerMiss.nearMissSuppression, 0);
+  assert.equal(lancer.suppressed, 0);
+});
+
+test('suppress fire cannot pin heavily resistant targets', async () => {
+  const battle = await freshMission(2);
+  const gunner = battle.getPlayerUnits().find((entry) => entry.tag === 'H-02');
+  const rifleman = battle.getHostiles().find((entry) => entry.typeId === 'ash_rifleman');
+  const shield = battle.getHostiles().find((entry) => entry.typeId === 'ash_shieldbearer');
+  placeTarget(battle, gunner, rifleman, 7);
+  shield.x = rifleman.x;
+  shield.y = Math.min(rifleman.y + 1, battle.level.map.height - 1);
+  shield.suppressed = 0;
+
+  const result = await battle.useAbility(gunner, rifleman);
+  assert.equal(result.ok, true, JSON.stringify(result));
+  assert.equal(result.kind, 'suppress_fire');
+  assert.ok(result.victims.includes(rifleman));
+  assert.equal(rifleman.suppressed, 2);
+  assert.equal(shield.suppressed, 0);
+  assert.equal(result.victims.includes(shield), false);
+});
+
+test('snapshot keeps miss streak and defaults missing fields to zero', async () => {
+  const battle = await freshBattle();
+  const squad = battle.getPlayerUnits().find((entry) => entry.tag === 'H-01');
+  squad.missStreak = 3;
+  const snapshot = battle.createSnapshot();
+  const restored = new Battle(LEVEL_01, { seed: snapshot.seed, snapshot });
+  assert.equal(restored.getPlayerUnits().find((entry) => entry.tag === 'H-01').missStreak, 3);
+
+  delete snapshot.units.find((entry) => entry.tag === 'H-01').missStreak;
+  const legacy = new Battle(LEVEL_01, { seed: snapshot.seed, snapshot });
+  assert.equal(legacy.getPlayerUnits().find((entry) => entry.tag === 'H-01').missStreak, 0);
 });

@@ -63,7 +63,7 @@ export const UNIT_TYPES = Object.freeze({
       range: 7,
       optimal: 4,
       damage: 5,
-      accuracy: 82,
+      accuracy: 87,
       pierce: 1,
       crit: 0.15,
       suppress: 0,

@@ -227,6 +227,42 @@ export class IsometricRenderer {
     this.fit();
   }
 
+  saveView() {
+    return {
+      rotation: this.viewRotation,
+      zoom: this.camera.zoom,
+      originX: this.width ? this.camera.originX / this.width : 0.5,
+      originY: this.height ? this.camera.originY / this.height : 0.5,
+      manual: this._manualView,
+    };
+  }
+
+  restoreView(view) {
+    if (!view || !Number.isInteger(view.rotation) || view.rotation < 0 || view.rotation > 7) {
+      return false;
+    }
+    this.viewRotation = view.rotation;
+    this.viewAngle = (this.viewRotation * Math.PI) / 4;
+    this.sortTilesByDepth();
+    if (!view.manual) {
+      this.fit();
+      return true;
+    }
+    const zoom = Number(view.zoom);
+    const originX = Number(view.originX);
+    const originY = Number(view.originY);
+    if (!Number.isFinite(zoom) || !Number.isFinite(originX) || !Number.isFinite(originY)) {
+      this.fit();
+      return false;
+    }
+    this.camera.zoom = clamp(zoom, MIN_ZOOM, MAX_ZOOM);
+    this.camera.originX = originX * this.width;
+    this.camera.originY = originY * this.height;
+    this._manualView = true;
+    this._framed = true;
+    return true;
+  }
+
   pan(dx, dy) {
     this._manualView = true;
     this.camera.originX += dx;

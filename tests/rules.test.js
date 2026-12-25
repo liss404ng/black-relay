@@ -9,6 +9,8 @@ import {
   hasLineOfSight,
   hitChance,
   isBlockingSight,
+  isCrouched,
+  maxApFor,
 } from '../src/core/rules.js';
 import { LEVEL_01 } from '../src/content/level01.js';
 
@@ -148,4 +150,106 @@ test('describeReason has readable fallbacks', () => {
   assert.equal(describeReason('NO_LINE_OF_SIGHT'), '视线被遮挡');
   assert.equal(describeReason('ALREADY_MOVED'), '本回合已移动');
   assert.equal(describeReason('???'), '无法执行');
+});
+
+test('crouch adds accuracy and evasion without changing damage', () => {
+  const level = makeLevel(['.....', '.....', '.....', '.....', '.....']);
+  const attacker = {
+    x: 0,
+    y: 0,
+    range: 4,
+    optimal: 4,
+    accuracy: 80,
+    evasion: 10,
+    damage: 5,
+    armor: 0,
+    pierce: 0,
+    crit: 0.12,
+    morale: 100,
+  };
+  const defender = {
+    x: 1,
+    y: 0,
+    range: 4,
+    accuracy: 80,
+    evasion: 10,
+    damage: 5,
+    armor: 0,
+    marked: 0,
+    stance: 'standing',
+  };
+
+  const baseline = attackProfile({ level, attacker, defender });
+  assert.equal(baseline.crouchAccuracy, 0);
+  assert.equal(baseline.crouchEvasion, 0);
+  assert.equal(baseline.chance, 70);
+
+  attacker.stance = 'crouched';
+  const attacking = attackProfile({ level, attacker, defender });
+  assert.equal(attacking.crouchAccuracy, RULES.crouchAccuracy);
+  assert.equal(attacking.crouchEvasion, 0);
+  assert.equal(attacking.chance, baseline.chance + RULES.crouchAccuracy);
+  assert.equal(attacking.damage, baseline.damage);
+  assert.equal(isCrouched(attacker), true);
+  assert.equal(maxApFor(attacker), RULES.baseAp + RULES.crouchApBonus);
+
+  attacker.stance = 'standing';
+  defender.stance = 'crouched';
+  const defending = attackProfile({ level, attacker, defender });
+  assert.equal(defending.crouchAccuracy, 0);
+  assert.equal(defending.crouchEvasion, RULES.crouchEvasion);
+  assert.equal(defending.chance, baseline.chance - RULES.crouchEvasion);
+  assert.equal(isCrouched(attacker), false);
+  assert.equal(maxApFor(attacker), RULES.baseAp);
+});
+
+test('hit chance folds flank, device and bad-luck bonuses before clamping', () => {
+  assert.equal(hitChance({ accuracy: 60, evasion: 0, cover: 0, flankBonus: 10 }), 70);
+  assert.equal(
+    hitChance({ accuracy: 60, evasion: 0, cover: 0, deviceBonus: 8, badLuckBonus: 9 }),
+    77,
+  );
+  assert.equal(
+    hitChance({ accuracy: 95, evasion: 0, cover: 0, flankBonus: 10, deviceBonus: 8 }),
+    RULES.maxHitChance,
+  );
+  assert.equal(
+    hitChance({ accuracy: 10, evasion: 0, cover: 0, badLuckBonus: 9 }),
+    19,
+  );
+});
+
+test('attackProfile exposes readable accuracy and evasion breakdowns', () => {
+  const level = makeLevel(['.....', '.....', '.....', '.....', '.....']);
+  const attacker = {
+    x: 0,
+    y: 0,
+    range: 4,
+    optimal: 4,
+    accuracy: 80,
+    evasion: 10,
+    damage: 5,
+    armor: 0,
+    pierce: 0,
+    crit: 0.12,
+    morale: 100,
+    stance: 'crouched',
+  };
+  const defender = {
+    x: 1,
+    y: 0,
+    range: 4,
+    accuracy: 80,
+    evasion: 10,
+    damage: 5,
+    armor: 0,
+    marked: 0,
+    stance: 'standing',
+  };
+  const profile = attackProfile({ level, attacker, defender });
+  assert.equal(profile.accuracy, 90);
+  assert.equal(profile.evasion, 10);
+  assert.equal(profile.flankBonus, 0);
+  assert.equal(profile.deviceBonus, 0);
+  assert.equal(profile.badLuckBonus, 0);
 });
